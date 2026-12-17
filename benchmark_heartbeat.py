@@ -13,7 +13,7 @@ from salt_concurrent import orchestrate
 
 
 def benchmark(size=24, repetitions=5, workers=2, batch_size=6,
-              lease_seconds=0.35, work_delay=0.1,
+              lease_seconds=0.35, work_delay=0.04,
               heartbeat_interval=0.08, poll_seconds=0.02):
     if (size < 1 or repetitions < 1 or workers < 1 or batch_size < 1
             or lease_seconds <= 0 or work_delay < 0 or poll_seconds <= 0
@@ -26,7 +26,7 @@ def benchmark(size=24, repetitions=5, workers=2, batch_size=6,
         "heartbeat_interval_seconds": heartbeat_interval,
         "modes": {}, "notes": [
             "A/B tests use identical deterministic items, but fresh SQLite databases.",
-            "No-heartbeat runs may legitimately replay tasks when processing exceeds the lease.",
+            "Default batch duration is shorter than the lease; deliberately longer delays can cause no-heartbeat failures.",
             "Results are median and observed range, not statistical confidence intervals.",
             "work_delay is a simulated wait, not CPU-bound processing.",
             "A short lease with a busy or suspended process can still expire despite heartbeat."
@@ -79,7 +79,7 @@ def main():
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--batch-size", type=int, default=6)
     p.add_argument("--lease-seconds", type=float, default=0.35)
-    p.add_argument("--work-delay", type=float, default=0.1)
+    p.add_argument("--work-delay", type=float, default=0.04)
     p.add_argument("--heartbeat-interval", type=float, default=0.08)
     p.add_argument("--poll-seconds", type=float, default=0.02)
     p.add_argument("--output", default="heartbeat-comparison.json")
