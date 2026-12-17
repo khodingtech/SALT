@@ -1,5 +1,6 @@
 """SALT Runtime v0.1 — safe, offline, resumable batch processing."""
 import argparse
+from contextlib import closing
 import hashlib
 import json
 import sqlite3
@@ -20,7 +21,7 @@ def load_job(path):
 def execute(path, database="salt.db", max_items=None):
     job = load_job(path)
     fingerprint = hashlib.sha256(json.dumps(job, sort_keys=True).encode()).hexdigest()
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db:
         db.execute("CREATE TABLE IF NOT EXISTS results (job TEXT, idx INTEGER, result TEXT, PRIMARY KEY(job, idx))")
         done = 0
         for index, item in enumerate(job["items"]):
