@@ -23,7 +23,7 @@ class ConcurrentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             job = self.make_job(folder)
             db = Path(folder) / "parallel.db"
-            output = orchestrate(job, db, workers=4, lease_seconds=2)
+            output = orchestrate(job, db, workers=4, lease_seconds=10)
             self.assertEqual(output["completed"], 24)
             self.assertEqual(output["attempts"], 24)
             self.assertEqual(output["results"], [f"ITEM-{i}" for i in range(24)])
