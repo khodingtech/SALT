@@ -64,9 +64,9 @@ def claim_batch(db, job, owner, lease_seconds, batch_size):
     """Claim up to batch_size tasks in one atomic write transaction."""
     if batch_size < 1 or lease_seconds <= 0:
         raise ValueError("invalid batch size or lease")
-    now = time.time()
     db.execute("BEGIN IMMEDIATE")
     try:
+        now = time.time()
         rows = db.execute(
             """SELECT idx,input,operation FROM tasks
                WHERE job=? AND (status='pending'
@@ -92,9 +92,9 @@ def renew_batch(db, job, owner, batch, lease_seconds):
     """Extend only still-owned, unexpired leases, atomically."""
     if lease_seconds <= 0:
         raise ValueError("lease_seconds must be positive")
-    now = time.time()
     db.execute("BEGIN IMMEDIATE")
     try:
+        now = time.time()
         renewed = 0
         for idx, _, _, token in batch:
             renewed += db.execute(
@@ -160,13 +160,14 @@ def finish_batch(db, job, owner, computed):
     """Fence and commit a batch atomically; return accepted result count."""
     db.execute("BEGIN IMMEDIATE")
     try:
+        now = time.time()
         accepted = 0
         for idx, token, value in computed:
             cursor = db.execute(
                 """UPDATE tasks SET status='done',result=?,owner=NULL,token=NULL,
                    lease_until=NULL WHERE job=? AND idx=? AND status='claimed'
                    AND owner=? AND token=? AND lease_until>?""",
-                (value, job, idx, owner, token, time.time()))
+                (value, job, idx, owner, token, now))
             accepted += cursor.rowcount
         db.commit()
         return accepted
@@ -291,6 +292,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
         command.extend(["--heartbeat-interval", str(heartbeat_interval)])
     processes = []
     live = set()
+    reaped = set()
     restarts = 0
     failures = []
     errors = []
@@ -312,6 +314,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                     continue
                 live.remove(p)
                 _, stderr = p.communicate()
+                reaped.add(p)
                 if status != 0:
                     failures.append({"exit": status, "error": stderr[-1000:]})
                     if restarts < max_restarts:
@@ -344,10 +347,9 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                 if p.poll() is None:
                     p.kill()
         for p in processes:
-            if p.poll() is None:
+            if p not in reaped:
                 p.communicate()
-            else:
-                p.communicate()
+                reaped.add(p)
         report = results(database, job)
         report.update({"elapsed_seconds": round(time.perf_counter() - started, 6),
                        "workers": workers, "batch_size": batch_size, "job": job,
