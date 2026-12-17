@@ -265,7 +265,8 @@ def results(database, job):
 
 def orchestrate(workload, database, workers=2, lease_seconds=30,
                 poll_seconds=0.05, idle_timeout=60, work_delay=0, batch_size=1,
-                heartbeat_interval=None, max_restarts=2, max_task_attempts=8,\n                inject_first_worker_crash=False):
+                heartbeat_interval=None, max_restarts=2, max_task_attempts=8,
+                inject_first_worker_crash=False):
     """Supervise workers with bounded replacement and retry-loop detection.
 
     Existing API callers retain heartbeat=None; the CLI enables it by default.
@@ -386,7 +387,9 @@ def main():
     run.add_argument("--workers", type=int, default=2)
     run.add_argument("--max-restarts", type=int, default=2)
     run.add_argument("--max-task-attempts", type=int, default=8)
-    run.add_argument("--no-heartbeat", action="store_true")\n    run.add_argument("--inject-first-worker-crash", action="store_true",\n                     help="TEST ONLY: crash first worker after claiming tasks")
+    run.add_argument("--no-heartbeat", action="store_true")
+    run.add_argument("--inject-first-worker-crash", action="store_true",
+                     help="TEST ONLY: crash first worker after claiming tasks")
     worker.add_argument("--crash-after-claim", action="store_true")
     worker.add_argument("--crash-after-compute", action="store_true")
     args = parser.parse_args()
@@ -396,7 +399,8 @@ def main():
                              args.idle_timeout, args.work_delay, args.batch_size,
                              ((args.heartbeat_interval if args.heartbeat_interval is not None
                                else args.lease_seconds / 4) if not args.no_heartbeat else None),
-                             args.max_restarts, args.max_task_attempts,\n                             args.inject_first_worker_crash)
+                             args.max_restarts, args.max_task_attempts,
+                             args.inject_first_worker_crash)
     else:
         output = run_worker(args.db, args.job, args.lease_seconds,
                             args.poll_seconds, args.idle_timeout,
