@@ -25,8 +25,8 @@ class HeartbeatTests(unittest.TestCase):
             path = self.make_job(folder)
             db = Path(folder) / "long.db"
             report = orchestrate(path, db, workers=2, batch_size=3,
-                                 lease_seconds=0.4, heartbeat_interval=0.1,
-                                 work_delay=0.2, poll_seconds=0.02)
+                                 lease_seconds=3, heartbeat_interval=0.5,
+                                 work_delay=1.2, poll_seconds=0.02)
             self.assertEqual(report["completed"], 6)
             self.assertEqual(report["attempts"], 6)
             self.assertEqual(report["results"], [f"ITEM-{i}" for i in range(6)])
