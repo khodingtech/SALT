@@ -389,7 +389,9 @@ def main():
         output = orchestrate(args.workload, args.db, args.workers,
                              args.lease_seconds, args.poll_seconds,
                              args.idle_timeout, args.work_delay, args.batch_size,
-                             args.heartbeat_interval)
+                             ((args.heartbeat_interval if args.heartbeat_interval is not None
+                               else args.lease_seconds / 4) if not args.no_heartbeat else None),
+                             args.max_restarts, args.max_task_attempts)
     else:
         output = run_worker(args.db, args.job, args.lease_seconds,
                             args.poll_seconds, args.idle_timeout,
