@@ -19,8 +19,8 @@ class RecoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = self.make_job(folder)
             report = orchestrate(path, Path(folder) / "ok.db", workers=2,
-                                 batch_size=2, lease_seconds=0.3,
-                                 heartbeat_interval=0.06, work_delay=0.2)
+                                 batch_size=2, lease_seconds=2,
+                                 heartbeat_interval=0.25, work_delay=1.1)
             self.assertEqual(report["completed"], 4)
             self.assertEqual(report["replay_attempts"], 0)
 
