@@ -258,7 +258,9 @@ def results(database, job):
             "SELECT idx,result,attempts FROM tasks WHERE job=? ORDER BY idx", (job,)
         ).fetchall()
         return {**state, "results": [row[1] for row in values],
-                "attempts": sum(row[2] for row in values)}
+                "attempts": sum(row[2] for row in values),
+                "replay_attempts": sum(max(0, row[2] - 1) for row in values),
+                "retried_tasks": sum(row[2] > 1 for row in values)}
 
 def orchestrate(workload, database, workers=2, lease_seconds=30,
                 poll_seconds=0.05, idle_timeout=60, work_delay=0, batch_size=1,
