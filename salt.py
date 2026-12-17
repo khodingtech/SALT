@@ -3,6 +3,7 @@ import argparse
 from contextlib import closing
 import hashlib
 import json
+import os
 import sqlite3
 from pathlib import Path
 
@@ -18,7 +19,11 @@ def load_job(path):
         raise ValueError("Workload exceeds v0.1 limits")
     return data
 
-def execute(path, database="salt.db", max_items=None):
+def execute(path, database="salt.db", max_items=None, crash_after=None):
+    if max_items is not None and max_items < 0:
+        raise ValueError('max_items must be non-negative')
+    if crash_after is not None and crash_after < 1:
+        raise ValueError('crash_after must be positive')
     job = load_job(path)
     fingerprint = hashlib.sha256(json.dumps(job, sort_keys=True).encode()).hexdigest()
     with closing(sqlite3.connect(database)) as db:
@@ -33,6 +38,8 @@ def execute(path, database="salt.db", max_items=None):
             db.commit()
             if db.total_changes > before:
                 done += 1
+                if crash_after is not None and done >= crash_after:
+                    os._exit(77)  # deliberate hard process exit after committed checkpoint
         rows = db.execute("SELECT idx, result FROM results WHERE job=? ORDER BY idx", (fingerprint,)).fetchall()
     return {"completed": len(rows), "total": len(job["items"]), "newly_processed": done, "results": [r[1] for r in rows]}
 
@@ -41,10 +48,11 @@ def main():
     parser.add_argument("workload", help="Path to a .slt JSON workload")
     parser.add_argument("--db", default="salt.db", help="SQLite state file")
     parser.add_argument("--max-items", type=int, default=None, help="Stop after N new items (for recovery tests)")
+    parser.add_argument("--crash-after", type=int, default=None, help="TEST ONLY: hard-exit after N newly committed items")
     args = parser.parse_args()
     if args.max_items is not None and args.max_items < 0:
         parser.error("--max-items must be non-negative")
-    print(json.dumps(execute(args.workload, args.db, args.max_items), indent=2))
+    print(json.dumps(execute(args.workload, args.db, args.max_items, args.crash_after), indent=2))
 
 if __name__ == "__main__":
     main()
