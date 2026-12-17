@@ -264,59 +264,107 @@ def results(database, job):
 
 def orchestrate(workload, database, workers=2, lease_seconds=30,
                 poll_seconds=0.05, idle_timeout=60, work_delay=0, batch_size=1,
-                heartbeat_interval=None):
-    if workers < 1 or batch_size < 1:
-        raise ValueError("workers must be positive")
+                heartbeat_interval=None, max_restarts=2, max_task_attempts=8):
+    """Supervise workers with bounded replacement and retry-loop detection.
+
+    Existing API callers retain heartbeat=None; the CLI enables it by default.
+    """
+    if (workers < 1 or batch_size < 1 or max_restarts < 0
+            or max_task_attempts < 1 or lease_seconds <= 0
+            or poll_seconds <= 0 or idle_timeout <= 0 or work_delay < 0):
+        raise ValueError("invalid execution or recovery settings")
     if heartbeat_interval is not None and not 0 < heartbeat_interval < lease_seconds:
         raise ValueError("heartbeat interval must be less than lease")
+    if heartbeat_interval is None and work_delay * batch_size >= lease_seconds:
+        raise ValueError("expected batch delay exceeds lease without heartbeat; enable renewal or increase lease")
     job, total = initialize(workload, database)
     started = time.perf_counter()
     script = str(Path(__file__).resolve())
+    command = [
+        sys.executable, script, "worker", "--db", str(database),
+        "--job", job, "--lease-seconds", str(lease_seconds),
+        "--poll-seconds", str(poll_seconds),
+        "--idle-timeout", str(idle_timeout),
+        "--work-delay", str(work_delay), "--batch-size", str(batch_size)
+    ]
+    if heartbeat_interval is not None:
+        command.extend(["--heartbeat-interval", str(heartbeat_interval)])
     processes = []
+    live = set()
+    restarts = 0
+    failures = []
+    errors = []
+    deadline = time.monotonic() + idle_timeout + lease_seconds + total * work_delay + 30
+
+    def spawn():
+        p = subprocess.Popen(command, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.PIPE, text=True)
+        processes.append(p)
+        live.add(p)
+
     try:
         for _ in range(workers):
-            command = [
-                sys.executable, script, "worker", "--db", str(database),
-                "--job", job, "--lease-seconds", str(lease_seconds),
-                "--poll-seconds", str(poll_seconds),
-                "--idle-timeout", str(idle_timeout),
-                "--work-delay", str(work_delay), "--batch-size", str(batch_size)
-            ]
-            if heartbeat_interval is not None:
-                command.extend(["--heartbeat-interval", str(heartbeat_interval)])
-            processes.append(subprocess.Popen(command, stdout=subprocess.DEVNULL,
-                                              stderr=subprocess.PIPE, text=True))
-        errors = []
-        deadline = time.monotonic() + idle_timeout + lease_seconds + total * work_delay + 30
-        while any(p.poll() is None for p in processes):
-            failed = [p for p in processes if p.poll() not in (None, 0)]
-            if failed or time.monotonic() >= deadline:
-                errors.append({"reason": "worker failure" if failed else "supervisor timeout",
-                               "exit_codes": [p.poll() for p in processes]})
+            spawn()
+        while True:
+            for p in list(live):
+                status = p.poll()
+                if status is None:
+                    continue
+                live.remove(p)
+                _, stderr = p.communicate()
+                if status != 0:
+                    failures.append({"exit": status, "error": stderr[-1000:]})
+                    if restarts < max_restarts:
+                        restarts += 1
+                        spawn()
+                    else:
+                        errors.append("worker restart budget exhausted")
+                        break
+            if errors:
                 break
-            time.sleep(0.05)
+            with closing(connect(database)) as db:
+                state = stats(db, job)
+                highest = db.execute(
+                    "SELECT COALESCE(MAX(attempts),0) FROM tasks WHERE job=?",
+                    (job,)).fetchone()[0]
+            if highest > max_task_attempts:
+                errors.append(f"retry limit exceeded: task attempts={highest}, limit={max_task_attempts}")
+                break
+            if state["completed"] == total:
+                break
+            if not live:
+                errors.append("no live workers and unfinished tasks remain")
+                break
+            if time.monotonic() >= deadline:
+                errors.append("supervisor timeout")
+                break
+            time.sleep(min(0.05, poll_seconds))
         if errors:
-            for process in processes:
-                if process.poll() is None:
-                    process.kill()
-        for process in processes:
-            _, stderr = process.communicate()
-            if process.returncode != 0:
-                errors.append({"exit": process.returncode, "error": stderr[-2000:]})
+            for p in live:
+                if p.poll() is None:
+                    p.kill()
+        for p in processes:
+            if p.poll() is None:
+                p.communicate()
+            else:
+                p.communicate()
         report = results(database, job)
         report.update({"elapsed_seconds": round(time.perf_counter() - started, 6),
-                       "workers": workers, "batch_size": batch_size, "job": job})
+                       "workers": workers, "batch_size": batch_size, "job": job,
+                       "worker_restarts": restarts, "worker_failures": failures,
+                       "max_task_attempts": max_task_attempts,
+                       "heartbeat_interval": heartbeat_interval})
         if errors or report["completed"] != total:
             raise RuntimeError(f"worker failure: {errors}; state: {report}")
         return report
     finally:
-        for process in processes:
-            if process.poll() is None:
-                process.kill()
-                process.communicate()
+        for p in processes:
+            if p.poll() is None:
+                p.kill()
+                p.communicate()
 
 def main():
-    parser = argparse.ArgumentParser(description="SALT v0.4.2 concurrent execution")
+    parser = argparse.ArgumentParser(description="SALT v0.4.4 concurrent execution")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
     run.add_argument("workload")
@@ -330,7 +378,7 @@ def main():
         p.add_argument("--work-delay", type=float, default=0)
         p.add_argument("--batch-size", type=int, default=1)
         p.add_argument("--heartbeat-interval", type=float, default=None)
-    run.add_argument("--workers", type=int, default=2)
+    run.add_argument("--workers", type=int, default=2)\n    run.add_argument("--max-restarts", type=int, default=2)\n    run.add_argument("--max-task-attempts", type=int, default=8)\n    run.add_argument("--no-heartbeat", action="store_true")
     worker.add_argument("--crash-after-claim", action="store_true")
     worker.add_argument("--crash-after-compute", action="store_true")
     args = parser.parse_args()
