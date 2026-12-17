@@ -59,41 +59,61 @@ def initialize(workload, database):
             raise
     return key, len(job["items"])
 
-def claim(db, job, owner, lease_seconds):
+def claim_batch(db, job, owner, lease_seconds, batch_size):
+    """Claim up to batch_size tasks in one atomic write transaction."""
+    if batch_size < 1 or lease_seconds <= 0:
+        raise ValueError("invalid batch size or lease")
     now = time.time()
     db.execute("BEGIN IMMEDIATE")
     try:
-        row = db.execute(
+        rows = db.execute(
             """SELECT idx,input,operation FROM tasks
                WHERE job=? AND (status='pending'
-                 OR (status='claimed' AND lease_until<=?))
-               ORDER BY idx LIMIT 1""", (job, now)
-        ).fetchone()
-        if row is None:
-            db.commit()
-            return None
-        idx, item, operation = row
-        token = uuid.uuid4().hex
-        db.execute(
-            """UPDATE tasks SET status='claimed',owner=?,token=?,lease_until=?,
-               attempts=attempts+1 WHERE job=? AND idx=?""",
-            (owner, token, now + lease_seconds, job, idx)
-        )
+                  OR (status='claimed' AND lease_until<=?))
+               ORDER BY idx LIMIT ?""", (job, now, batch_size)
+        ).fetchall()
+        claimed = []
+        for idx, item, operation in rows:
+            token = uuid.uuid4().hex
+            db.execute(
+                """UPDATE tasks SET status='claimed',owner=?,token=?,lease_until=?,
+                   attempts=attempts+1 WHERE job=? AND idx=?""",
+                (owner, token, now + lease_seconds, job, idx))
+            claimed.append((idx, item, operation, token))
         db.commit()
-        return idx, item, operation, token
+        return claimed
     except BaseException:
         db.rollback()
         raise
 
+
+def claim(db, job, owner, lease_seconds):
+    batch = claim_batch(db, job, owner, lease_seconds, 1)
+    return batch[0] if batch else None
+
+
+def finish_batch(db, job, owner, computed):
+    """Fence and commit a batch atomically; return accepted result count."""
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        accepted = 0
+        for idx, token, value in computed:
+            cursor = db.execute(
+                """UPDATE tasks SET status='done',result=?,owner=NULL,token=NULL,
+                   lease_until=NULL WHERE job=? AND idx=? AND status='claimed'
+                   AND owner=? AND token=? AND lease_until>?""",
+                (value, job, idx, owner, token, time.time()))
+            accepted += cursor.rowcount
+        db.commit()
+        return accepted
+    except BaseException:
+        db.rollback()
+        raise
+
+
 def finish(db, job, idx, owner, token, value):
-    # Atomic fencing: a stale worker cannot overwrite a renewed claim.
-    cursor = db.execute(
-        """UPDATE tasks SET status='done',result=?,owner=NULL,token=NULL,
-           lease_until=NULL WHERE job=? AND idx=? AND status='claimed'
-           AND owner=? AND token=? AND lease_until>?""",
-        (value, job, idx, owner, token, time.time())
-    )
-    return cursor.rowcount == 1
+    return finish_batch(db, job, owner, [(idx, token, value)]) == 1
+
 
 def stats(db, job):
     rows = dict(db.execute(
@@ -105,35 +125,45 @@ def stats(db, job):
             "total": sum(rows.values())}
 
 def run_worker(database, job, lease_seconds=30, poll_seconds=0.05,
-               idle_timeout=60, crash_after_claim=False, work_delay=0):
-    if lease_seconds <= 0 or poll_seconds <= 0 or idle_timeout <= 0 or work_delay < 0:
-        raise ValueError("invalid lease, polling, timeout, or delay")
+               idle_timeout=60, crash_after_claim=False, work_delay=0,
+               batch_size=1, crash_after_compute=False):
+    if (lease_seconds <= 0 or poll_seconds <= 0 or idle_timeout <= 0
+            or work_delay < 0 or batch_size < 1):
+        raise ValueError("invalid lease, polling, timeout, delay or batch size")
     owner = uuid.uuid4().hex
     processed = 0
     stale = 0
+    claims = 0
     idle_since = time.monotonic()
     with closing(connect(database)) as db:
         while True:
-            task = claim(db, job, owner, lease_seconds)
-            if task is None:
+            batch = claim_batch(db, job, owner, lease_seconds, batch_size)
+            if not batch:
                 state = stats(db, job)
                 if state["completed"] == state["total"]:
-                    return {"worker": owner, "processed": processed, "stale": stale, **state}
+                    return {"worker": owner, "processed": processed, "stale": stale,
+                            "claims": claims, **state}
                 if time.monotonic() - idle_since >= idle_timeout:
                     raise TimeoutError("worker idle timeout waiting for unfinished claims")
                 time.sleep(poll_seconds)
                 continue
             idle_since = time.monotonic()
-            idx, item, operation, token = task
+            claims += 1
             if crash_after_claim:
                 os._exit(77)
-            if work_delay:
-                time.sleep(work_delay)
-            value = item.upper() if operation == "uppercase" else hashlib.sha256(item.encode()).hexdigest()
-            if finish(db, job, idx, owner, token, value):
-                processed += 1
-            else:
-                stale += 1
+            computed = []
+            for idx, item, operation, token in batch:
+                if work_delay:
+                    time.sleep(work_delay)
+                value = (item.upper() if operation == "uppercase"
+                         else hashlib.sha256(item.encode()).hexdigest())
+                computed.append((idx, token, value))
+            if crash_after_compute:
+                os._exit(78)
+            accepted = finish_batch(db, job, owner, computed)
+            processed += accepted
+            stale += len(batch) - accepted
+
 
 def results(database, job):
     with closing(connect(database)) as db:
@@ -145,8 +175,8 @@ def results(database, job):
                 "attempts": sum(row[2] for row in values)}
 
 def orchestrate(workload, database, workers=2, lease_seconds=30,
-                poll_seconds=0.05, idle_timeout=60, work_delay=0):
-    if workers < 1:
+                poll_seconds=0.05, idle_timeout=60, work_delay=0, batch_size=1):
+    if workers < 1 or batch_size < 1:
         raise ValueError("workers must be positive")
     job, total = initialize(workload, database)
     started = time.perf_counter()
@@ -159,7 +189,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                 "--job", job, "--lease-seconds", str(lease_seconds),
                 "--poll-seconds", str(poll_seconds),
                 "--idle-timeout", str(idle_timeout),
-                "--work-delay", str(work_delay)
+                "--work-delay", str(work_delay), "--batch-size", str(batch_size)
             ], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True))
         errors = []
         for process in processes:
@@ -168,7 +198,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                 errors.append({"exit": process.returncode, "error": stderr[-2000:]})
         report = results(database, job)
         report.update({"elapsed_seconds": round(time.perf_counter() - started, 6),
-                       "workers": workers, "job": job})
+                       "workers": workers, "batch_size": batch_size, "job": job})
         if errors or report["completed"] != total:
             raise RuntimeError(f"worker failure: {errors}; state: {report}")
         return report
@@ -191,17 +221,20 @@ def main():
         p.add_argument("--poll-seconds", type=float, default=0.05)
         p.add_argument("--idle-timeout", type=float, default=60)
         p.add_argument("--work-delay", type=float, default=0)
+        p.add_argument("--batch-size", type=int, default=1)
     run.add_argument("--workers", type=int, default=2)
     worker.add_argument("--crash-after-claim", action="store_true")
+    worker.add_argument("--crash-after-compute", action="store_true")
     args = parser.parse_args()
     if args.command == "run":
         output = orchestrate(args.workload, args.db, args.workers,
                              args.lease_seconds, args.poll_seconds,
-                             args.idle_timeout, args.work_delay)
+                             args.idle_timeout, args.work_delay, args.batch_size)
     else:
         output = run_worker(args.db, args.job, args.lease_seconds,
                             args.poll_seconds, args.idle_timeout,
-                            args.crash_after_claim, args.work_delay)
+                            args.crash_after_claim, args.work_delay,
+                            args.batch_size, args.crash_after_compute)
     print(json.dumps(output, indent=2))
 
 if __name__ == "__main__":
