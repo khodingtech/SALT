@@ -31,6 +31,30 @@ class RecoveryTests(unittest.TestCase):
                 orchestrate(path, Path(folder) / "bad.db", workers=2,
                             batch_size=2, lease_seconds=0.3, work_delay=0.2)
 
+    def test_supervisor_restarts_crashed_worker_and_recovers_claim(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.make_job(folder)
+            report = orchestrate(
+                path, Path(folder) / "crash.db", workers=1,
+                batch_size=2, lease_seconds=1.5, heartbeat_interval=0.3,
+                poll_seconds=0.05, idle_timeout=10,
+                max_restarts=1, inject_first_worker_crash=True)
+            self.assertEqual(report["completed"], 4)
+            self.assertEqual(report["results"], ["ONE", "TWO", "THREE", "FOUR"])
+            self.assertEqual(report["worker_restarts"], 1)
+            self.assertEqual(len(report["worker_failures"]), 1)
+            self.assertEqual(report["worker_failures"][0]["exit"], 77)
+            self.assertGreaterEqual(report["replay_attempts"], 2)
+
+    def test_supervisor_rejects_crash_when_restarts_disabled(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.make_job(folder)
+            with self.assertRaisesRegex(RuntimeError, "restart budget exhausted"):
+                orchestrate(
+                    path, Path(folder) / "no-restart.db", workers=1,
+                    batch_size=2, lease_seconds=1.5, heartbeat_interval=0.3,
+                    max_restarts=0, inject_first_worker_crash=True)
+
     def test_reject_invalid_recovery_limits(self):
         with tempfile.TemporaryDirectory() as folder:
             path = self.make_job(folder)
