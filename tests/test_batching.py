@@ -1,5 +1,6 @@
 """v0.3.1 checkpoint and crash regressions."""
 import json
+from contextlib import closing
 import sqlite3
 import subprocess
 import sys
@@ -45,7 +46,7 @@ class BatchTests(unittest.TestCase):
                                          "--crash-after", str(crash_at)],
                                         capture_output=True, text=True)
                 self.assertEqual(result.returncode, 77, result.stderr)
-                with sqlite3.connect(db) as conn:
+                with closing(sqlite3.connect(db)) as conn:
                     committed = conn.execute("SELECT COUNT(*) FROM results").fetchone()[0]
                 self.assertEqual(committed, expected_committed)
                 recovered = execute(path, db, batch_size=size)
