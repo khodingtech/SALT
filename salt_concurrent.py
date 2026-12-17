@@ -13,6 +13,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import threading
 import uuid
 
 from salt import load_job
@@ -87,6 +88,69 @@ def claim_batch(db, job, owner, lease_seconds, batch_size):
         raise
 
 
+def renew_batch(db, job, owner, batch, lease_seconds):
+    """Extend only still-owned, unexpired leases, atomically."""
+    if lease_seconds <= 0:
+        raise ValueError("lease_seconds must be positive")
+    now = time.time()
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        renewed = 0
+        for idx, _, _, token in batch:
+            renewed += db.execute(
+                """UPDATE tasks SET lease_until=? WHERE job=? AND idx=?
+                   AND status='claimed' AND owner=? AND token=?
+                   AND lease_until>?""",
+                (now + lease_seconds, job, idx, owner, token, now)
+            ).rowcount
+        db.commit()
+        return renewed
+    except BaseException:
+        db.rollback()
+        raise
+
+
+class LeaseHeartbeat:
+    """Separate SQLite connection: never share the worker connection across threads."""
+    def __init__(self, database, job, owner, batch, lease_seconds, interval):
+        self.database = database
+        self.job = job
+        self.owner = owner
+        self.batch = batch
+        self.lease_seconds = lease_seconds
+        self.interval = interval
+        self.stop_event = threading.Event()
+        self.thread = None
+        self.renewals = 0
+        self.error = None
+        self.lost = False
+
+    def __enter__(self):
+        if not 0 < self.interval < self.lease_seconds:
+            raise ValueError("heartbeat interval must be less than lease")
+        self.thread = threading.Thread(target=self._loop, daemon=True)
+        self.thread.start()
+        return self
+
+    def _loop(self):
+        try:
+            with closing(connect(self.database)) as db:
+                while not self.stop_event.wait(self.interval):
+                    count = renew_batch(db, self.job, self.owner,
+                                        self.batch, self.lease_seconds)
+                    self.renewals += 1
+                    if count != len(self.batch):
+                        self.lost = True
+                        break
+        except Exception as exc:
+            self.error = repr(exc)
+
+    def __exit__(self, exc_type, exc, tb):
+        self.stop_event.set()
+        self.thread.join()
+        return False
+
+
 def claim(db, job, owner, lease_seconds):
     batch = claim_batch(db, job, owner, lease_seconds, 1)
     return batch[0] if batch else None
@@ -126,11 +190,16 @@ def stats(db, job):
 
 def run_worker(database, job, lease_seconds=30, poll_seconds=0.05,
                idle_timeout=60, crash_after_claim=False, work_delay=0,
-               batch_size=1, crash_after_compute=False):
+               batch_size=1, crash_after_compute=False,
+               heartbeat_interval=None):
     if (lease_seconds <= 0 or poll_seconds <= 0 or idle_timeout <= 0
             or work_delay < 0 or batch_size < 1):
         raise ValueError("invalid lease, polling, timeout, delay or batch size")
+    if heartbeat_interval is not None and not 0 < heartbeat_interval < lease_seconds:
+        raise ValueError("heartbeat interval must be less than lease")
     owner = uuid.uuid4().hex
+    renewals = 0
+    heartbeat_failures = 0
     processed = 0
     stale = 0
     claims = 0
@@ -142,7 +211,8 @@ def run_worker(database, job, lease_seconds=30, poll_seconds=0.05,
                 state = stats(db, job)
                 if state["completed"] == state["total"]:
                     return {"worker": owner, "processed": processed, "stale": stale,
-                            "claims": claims, **state}
+                            "claims": claims, "heartbeat_renewals": renewals,
+                            "heartbeat_failures": heartbeat_failures, **state}
                 if time.monotonic() - idle_since >= idle_timeout:
                     raise TimeoutError("worker idle timeout waiting for unfinished claims")
                 time.sleep(poll_seconds)
@@ -151,16 +221,32 @@ def run_worker(database, job, lease_seconds=30, poll_seconds=0.05,
             claims += 1
             if crash_after_claim:
                 os._exit(77)
-            computed = []
-            for idx, item, operation, token in batch:
-                if work_delay:
-                    time.sleep(work_delay)
-                value = (item.upper() if operation == "uppercase"
-                         else hashlib.sha256(item.encode()).hexdigest())
-                computed.append((idx, token, value))
-            if crash_after_compute:
-                os._exit(78)
-            accepted = finish_batch(db, job, owner, computed)
+            def compute():
+                computed = []
+                for idx, item, operation, token in batch:
+                    if work_delay:
+                        time.sleep(work_delay)
+                    value = (item.upper() if operation == "uppercase"
+                             else hashlib.sha256(item.encode()).hexdigest())
+                    computed.append((idx, token, value))
+                return computed
+
+            if heartbeat_interval is not None:
+                with LeaseHeartbeat(database, job, owner, batch, lease_seconds,
+                                    heartbeat_interval) as heartbeat:
+                    computed = compute()
+                    if crash_after_compute:
+                        os._exit(78)
+                    # Keep heartbeats running until the fenced commit completes.
+                    accepted = finish_batch(db, job, owner, computed)
+                renewals += heartbeat.renewals
+                if heartbeat.error or heartbeat.lost:
+                    heartbeat_failures += 1
+            else:
+                computed = compute()
+                if crash_after_compute:
+                    os._exit(78)
+                accepted = finish_batch(db, job, owner, computed)
             processed += accepted
             stale += len(batch) - accepted
 
@@ -175,25 +261,44 @@ def results(database, job):
                 "attempts": sum(row[2] for row in values)}
 
 def orchestrate(workload, database, workers=2, lease_seconds=30,
-                poll_seconds=0.05, idle_timeout=60, work_delay=0, batch_size=1):
+                poll_seconds=0.05, idle_timeout=60, work_delay=0, batch_size=1,
+                heartbeat_interval=None):
     if workers < 1 or batch_size < 1:
         raise ValueError("workers must be positive")
+    if heartbeat_interval is not None and not 0 < heartbeat_interval < lease_seconds:
+        raise ValueError("heartbeat interval must be less than lease")
     job, total = initialize(workload, database)
     started = time.perf_counter()
     script = str(Path(__file__).resolve())
     processes = []
     try:
         for _ in range(workers):
-            processes.append(subprocess.Popen([
+            command = [
                 sys.executable, script, "worker", "--db", str(database),
                 "--job", job, "--lease-seconds", str(lease_seconds),
                 "--poll-seconds", str(poll_seconds),
                 "--idle-timeout", str(idle_timeout),
                 "--work-delay", str(work_delay), "--batch-size", str(batch_size)
-            ], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True))
+            ]
+            if heartbeat_interval is not None:
+                command.extend(["--heartbeat-interval", str(heartbeat_interval)])
+            processes.append(subprocess.Popen(command, stdout=subprocess.DEVNULL,
+                                              stderr=subprocess.PIPE, text=True))
         errors = []
+        deadline = time.monotonic() + idle_timeout + lease_seconds + total * work_delay + 30
+        while any(p.poll() is None for p in processes):
+            failed = [p for p in processes if p.poll() not in (None, 0)]
+            if failed or time.monotonic() >= deadline:
+                errors.append({"reason": "worker failure" if failed else "supervisor timeout",
+                               "exit_codes": [p.poll() for p in processes]})
+                break
+            time.sleep(0.05)
+        if errors:
+            for process in processes:
+                if process.poll() is None:
+                    process.kill()
         for process in processes:
-            _, stderr = process.communicate(timeout=idle_timeout + lease_seconds + total * work_delay + 30)
+            _, stderr = process.communicate()
             if process.returncode != 0:
                 errors.append({"exit": process.returncode, "error": stderr[-2000:]})
         report = results(database, job)
@@ -209,7 +314,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                 process.communicate()
 
 def main():
-    parser = argparse.ArgumentParser(description="SALT v0.4 concurrent execution")
+    parser = argparse.ArgumentParser(description="SALT v0.4.2 concurrent execution")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
     run.add_argument("workload")
@@ -222,6 +327,7 @@ def main():
         p.add_argument("--idle-timeout", type=float, default=60)
         p.add_argument("--work-delay", type=float, default=0)
         p.add_argument("--batch-size", type=int, default=1)
+        p.add_argument("--heartbeat-interval", type=float, default=None)
     run.add_argument("--workers", type=int, default=2)
     worker.add_argument("--crash-after-claim", action="store_true")
     worker.add_argument("--crash-after-compute", action="store_true")
@@ -229,12 +335,14 @@ def main():
     if args.command == "run":
         output = orchestrate(args.workload, args.db, args.workers,
                              args.lease_seconds, args.poll_seconds,
-                             args.idle_timeout, args.work_delay, args.batch_size)
+                             args.idle_timeout, args.work_delay, args.batch_size,
+                             args.heartbeat_interval)
     else:
         output = run_worker(args.db, args.job, args.lease_seconds,
                             args.poll_seconds, args.idle_timeout,
                             args.crash_after_claim, args.work_delay,
-                            args.batch_size, args.crash_after_compute)
+                            args.batch_size, args.crash_after_compute,
+                            args.heartbeat_interval)
     print(json.dumps(output, indent=2))
 
 if __name__ == "__main__":
