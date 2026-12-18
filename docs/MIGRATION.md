@@ -28,3 +28,13 @@ To roll back, stop all writers, back up current state, then use a separate
 checkout of 20f65fb5aa038612124c7cfb880cf961fe8b7c90. Test reopening a copy.
 Older code lacks atomic retry enforcement. Avoid mixing versions against
 the same live database or replacing recent data with an older backup.
+
+## v0.5.5 to v0.6 development builds
+
+No database conversion or v1 identity change. Use an entire checkout or
+install the wheel in a separate environment. Copying only the old five
+scripts will no longer work. Prefer imports from salt_runtime for new
+integrations. Legacy names remain checkout-only to avoid installing a
+top-level salt module that could shadow other software. Restart workers
+before changing versions. For rollback use revision 3466661 in a separate
+directory with a verified database copy, following the backup steps above.

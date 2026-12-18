@@ -1,9 +1,19 @@
 # SALT runtime architecture
 
+The v0.6 source package lives in src/salt_runtime. core.serial and
+core.concurrent own the existing execution loops. core.operations defines a
+read-only registry of transform and output-size functions and the unchanged
+v1 identity algorithm. shield.validation admits input through that registry.
+compute.worker_tuning handles temporary calibration jobs. errors defines
+shared exceptions. The five repository scripts delegate through _salt_compat.
+The parent launches workers via an absolute path to its own package with
+Python isolated mode and site initialization disabled. This avoids importing
+a same-named module from a workload directory or a different installation.
+
 The local Python runtime has two execution paths. Both read declarative v1 JSON
-through salt_validation.load_job. SHA-256 of the sorted JSON representation of
+through shield.validation.load_job. SHA-256 of the sorted JSON representation of
 the whole workload remains the job key. Extra metadata affects identity.
-salt_errors defines public error categories. No network or service is needed.
+No network or service is needed.
 
 | Entry point | Ownership | Persistent identity |
 |---|---|---|

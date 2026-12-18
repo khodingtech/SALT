@@ -4,3 +4,7 @@ __pycache__/
 *.db-*
 *.sqlite*
 benchmark-results/
+build/
+dist/
+*.egg-info/
+.venv/

@@ -1,6 +1,13 @@
 # Changelog
 
-## v0.5.5 candidate (unreleased)
+## v0.6.0.dev0 (local review)
+
+- Introduce an installable salt_runtime package and two console commands.
+- Share operation dispatch, validation, output estimation and job identity.
+- Preserve v1 state, the existing scripts and checkout imports. Keep src/
+  and _salt_compat.py alongside the scripts. See [migration](docs/MIGRATION.md).
+
+## v0.5.5 (merged development baseline)
 
 - Admit bounded v1 workloads and finite execution settings before writing state.
 - Exclude exhausted claims under the SQLite write lock. Honor live final

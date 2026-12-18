@@ -1,5 +1,24 @@
 # SALT testing
 
+## v0.6 source and installed package on PowerShell
+
+Use the full foundation checkout. Run the 121 source tests, build the wheel
+with setuptools 64+ and wheel already installed, then exercise it in a fresh
+environment. Neither a checkout nor build tools are needed by wheel users.
+
+```powershell
+python -B -m unittest discover -s tests -v
+python -m pip wheel . --no-index --no-deps --no-build-isolation -w dist
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==0.6.0.dev0
+.\.venv\Scripts\python.exe -I tools/check_install.py
+```
+
+Use a new environment for each build of the same development version.
+The installation check exercises CLI commands, worker replacement and
+resume from a temporary working directory. The older qualification counts
+below describe the v0.5.5 checkout.
+
 ## Serial checkpoint smoke test
 
 Requires Python 3.10+; no packages or paid services.
@@ -36,8 +55,7 @@ resumes the completed job with zero newly completed tasks.
 
 ## v0.5.5 local qualification
 
-Run only from the candidate tree after it is available locally. The public
-v0.5.4 revision lacks the new benchmark and tests. Use a fresh directory
+Run only from the candidate tree after it is available locally. Revision v0.5.4 lacks this benchmark and these tests. Use a fresh directory
 for databases and a separate trusted baseline checkout. No PowerShell
 execution-policy changes or third-party packages are needed.
 

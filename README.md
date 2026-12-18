@@ -20,10 +20,22 @@ The concurrent runner supports lease recovery and [v0.5.1 execution telemetry](d
 The [v0.5.4 balanced scheduler](docs/V0.5.4-SCHEDULING.md) is optional.
 FIFO remains the default.
 
-## v0.5.5 reliability candidate
+## v0.6 modular foundation (development)
 
-Local review build. Python 3.10+ and SQLite, with no mandatory third-party
-packages. Keep all five runtime files together. Run from this directory.
+The source checkout runs directly. Keep the legacy scripts, _salt_compat.py
+and src/ together. To use the runtime from other Python applications, see
+the [installation guide](docs/DEVELOPER-GUIDE.md). No runtime dependencies
+outside Python 3.10+ with SQLite are required.
+
+```python
+from salt_runtime import orchestrate
+report = orchestrate("examples/hello.slt", "local.db", workers=2, heartbeat_interval=7.5)
+print(report["completed"])
+```
+
+## v0.5.5 reliability baseline
+
+Run these compatible commands from this directory.
 
 ```powershell
 python salt_concurrent.py run examples/hello.slt --db example055.db --workers 2

@@ -1,7 +1,7 @@
 # SALT roadmap
 
 The founder reviews each milestone before publication or advancement.
-Only the v0.5.5 candidate is in scope for this review.
+The v0.5.5 baseline was merged at 3466661. The v0.6 foundation is in local review.
 
 | Milestone | Qualification focus |
 |---|---|
