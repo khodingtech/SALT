@@ -1,0 +1,42 @@
+name: SALT v0.5.5 Windows qualification
+on:
+  push:
+    branches: [hardening/v0.5.5]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'khodingtech/SALT' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Runtime and SQLite versions
+        run: python -c "import sys, platform, sqlite3; print(sys.version, platform.platform(), sqlite3.sqlite_version)"
+      - name: Regression tests
+        run: python -B -m unittest discover -s tests -v
+      - name: Adaptive execution and resume
+        shell: python
+        run: |
+          import json, subprocess, sys
+          for expected in (3, 0):
+              command = "salt_concurrent.py run examples/hello.slt --schedule balanced --adaptive --workers auto --max-workers 4 --db demo055.db"
+              r = json.loads(subprocess.check_output([sys.executable, *command.split()]))
+              print(r)
+              assert r["results"] == ["ACORNHOEK", "KHODING TECHNOLOGIES", "SALT"]
+              assert r["telemetry"]["newly_completed"] == expected
+              assert r["adaptive"] and r["schedule"] == "balanced" and r["workers"] == 1
+      - name: Reliability benchmark
+        run: python benchmark_reliability.py --rounds 5 --cases fixed adaptive crash large --output windows055.json
+      - name: Record benchmark samples
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path windows055.json) { Get-Content windows055.json }
