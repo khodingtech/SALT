@@ -1,0 +1,80 @@
+name: SALT v0.6 Windows qualification
+on:
+  push:
+    branches: [foundation/v0.6]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'khodingtech/SALT' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Runtime and SQLite versions
+        run: python -c "import sys, platform, sqlite3; print(sys.version, platform.platform(), sqlite3.sqlite_version)"
+      - name: Build wheel
+        run: python -m pip wheel . --no-deps --wheel-dir dist
+      - name: Install offline and verify isolated package
+        shell: python
+        run: |
+          import pathlib, subprocess, sys
+          env = pathlib.Path(".venv")
+          subprocess.run([sys.executable, "-m", "venv", str(env)], check=True)
+          python = str(env / "Scripts" / "python.exe")
+          wheel, = pathlib.Path("dist").glob("*.whl")
+          subprocess.run([python, "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)], check=True)
+          subprocess.run([python, "-I", "tools/check_install.py"], check=True)
+      - name: Regression tests
+        shell: python
+        run: |
+          import os, sys, unittest
+          sys.path.insert(0, os.getcwd())
+          suite = unittest.defaultTestLoader.discover("tests")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          print(f"::notice::Tests {result.testsRun}, failures {len(result.failures)}, errors {len(result.errors)}, skipped {len(result.skipped)}")
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 121 or bool(result.skipped)))
+      - name: Adaptive execution and resume
+        shell: python
+        run: |
+          import json, subprocess, sys
+          for expected in (3, 0):
+              command = "salt_concurrent.py run examples/hello.slt --schedule balanced --adaptive --workers auto --max-workers 4 --db demo06.db"
+              r = json.loads(subprocess.check_output([sys.executable, *command.split()]))
+              print(r)
+              assert r["results"] == ["ACORNHOEK", "KHODING TECHNOLOGIES", "SALT"]
+              assert r["telemetry"]["newly_completed"] == expected
+              assert r["adaptive"] and r["schedule"] == "balanced" and r["workers"] == 1
+      - name: Check out verified v0.5.5 baseline
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 346666181ba256652a16b4c2de674960dcfc1e2a
+          path: baseline
+          persist-credentials: false
+      - name: Reliability benchmark
+        run: python benchmark_reliability.py --baseline baseline/salt_concurrent.py --rounds 5 --cases fixed adaptive crash large --output windows06.json
+      - name: Record benchmark samples
+        if: always() && hashFiles('windows06.json') != ''
+        shell: python
+        run: |
+          import json, os
+          from pathlib import Path
+          data = json.loads(Path("windows06.json").read_text(encoding="utf-8"))
+          lines = [f"Python {data['python']}, SQLite {data['sqlite']}, {data['platform']}"]
+          for case, group in data["cases"].items():
+              r = group["current"]
+              b = group["baseline"]
+              replay = sum(x.get("replays", 0) for x in r["samples"])
+              lines.append(f"{case} baseline {b['median_s']} s ({b['failures']} failed), v0.6 median {r['median_s']} s, {len(r['samples'])} runs, {r['failures']} failures, {replay} replayed claims")
+          print("::notice::" + " | ".join(lines))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              for line in lines:
+                  print("- " + line, file=summary)
+          print(json.dumps(data, indent=2))
