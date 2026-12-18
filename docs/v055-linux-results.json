@@ -1,0 +1,2158 @@
+{
+  "first-pass": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "observer": "7.2.2",
+    "cpus": 5,
+    "rounds": 5,
+    "size": 128,
+    "cases": {
+      "fixed": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.19964008700003433,
+              "tasks_s": 641.1537979342695,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.016452555541945912,
+              "peak_tree_mib": 41.03515625,
+              "cpu_core_percent": 95.17126688086813
+            },
+            {
+              "wall_s": 0.192289553999899,
+              "tasks_s": 665.66278478168,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.389889894737663,
+              "peak_tree_mib": 41.88671875,
+              "cpu_core_percent": 57.20539556717562
+            },
+            {
+              "wall_s": 0.17670802099996763,
+              "tasks_s": 724.3587431722947,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.017655499997696705,
+              "peak_tree_mib": 41.125,
+              "cpu_core_percent": 62.24957949136907
+            },
+            {
+              "wall_s": 0.21129528599999503,
+              "tasks_s": 605.7872961728215,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.0248718888906803,
+              "peak_tree_mib": 41.390625,
+              "cpu_core_percent": 85.18883852430304
+            },
+            {
+              "wall_s": 0.20003004299996974,
+              "tasks_s": 639.9038768392375,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.028130333322881,
+              "peak_tree_mib": 41.43359375,
+              "cpu_core_percent": 89.98648268051777
+            }
+          ],
+          "median_s": 0.19964008700003433,
+          "range_s": [
+            0.17670802099996763,
+            0.21129528599999503
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.15361771800007773,
+              "tasks_s": 833.2372181178686,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.49237611110205154,
+              "peak_tree_mib": 40.93359375,
+              "cpu_core_percent": 91.1353207316419
+            },
+            {
+              "wall_s": 0.1711786260000281,
+              "tasks_s": 747.7569074539656,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.7840225789673,
+              "peak_tree_mib": 41.578125,
+              "cpu_core_percent": 64.26035923432518
+            },
+            {
+              "wall_s": 0.16159196600005998,
+              "tasks_s": 792.1185883706155,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.4906725000005786,
+              "peak_tree_mib": 40.63671875,
+              "cpu_core_percent": 111.39167648961782
+            },
+            {
+              "wall_s": 0.2202924680000251,
+              "tasks_s": 581.0457396118754,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8427598421100668,
+              "peak_tree_mib": 41.5234375,
+              "cpu_core_percent": 68.09129761076666
+            },
+            {
+              "wall_s": 0.20890641199991933,
+              "tasks_s": 612.7145585174735,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.017892055576491,
+              "peak_tree_mib": 40.921875,
+              "cpu_core_percent": 71.80248732626643
+            }
+          ],
+          "median_s": 0.1711786260000281,
+          "range_s": [
+            0.15361771800007773,
+            0.2202924680000251
+          ]
+        }
+      },
+      "adaptive": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.20903362499996092,
+              "tasks_s": 612.3416746947958,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.03759051999622898,
+              "peak_tree_mib": 28.21484375,
+              "cpu_core_percent": 66.9748706697433
+            },
+            {
+              "wall_s": 0.21546713800000816,
+              "tasks_s": 594.0581064384637,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.019510640004227753,
+              "peak_tree_mib": 28.24609375,
+              "cpu_core_percent": 46.41078956550498
+            },
+            {
+              "wall_s": 0.17456549700000323,
+              "tasks_s": 733.2491368554786,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.2015795200077264,
+              "peak_tree_mib": 28.20703125,
+              "cpu_core_percent": 57.28508881683426
+            },
+            {
+              "wall_s": 0.1494235940000408,
+              "tasks_s": 856.625092286062,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.01883420000467595,
+              "peak_tree_mib": 28.22265625,
+              "cpu_core_percent": 53.539068267878875
+            },
+            {
+              "wall_s": 0.17235436100008883,
+              "tasks_s": 742.6559981266388,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.015160919992922572,
+              "peak_tree_mib": 28.2890625,
+              "cpu_core_percent": 46.415999882914925
+            }
+          ],
+          "median_s": 0.17456549700000323,
+          "range_s": [
+            0.1494235940000408,
+            0.21546713800000816
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.2753441979999707,
+              "tasks_s": 464.8726972631311,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.054856519977874996,
+              "peak_tree_mib": 27.94140625,
+              "cpu_core_percent": 58.10908715789138
+            },
+            {
+              "wall_s": 0.19332858299992495,
+              "tasks_s": 662.0852334082938,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.02295552000759926,
+              "peak_tree_mib": 27.92578125,
+              "cpu_core_percent": 41.38032708801836
+            },
+            {
+              "wall_s": 0.17091709999999694,
+              "tasks_s": 748.9010754336593,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.014952400001675414,
+              "peak_tree_mib": 27.84765625,
+              "cpu_core_percent": 52.657106866429174
+            },
+            {
+              "wall_s": 0.18290585199997622,
+              "tasks_s": 699.8135849694773,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.01960395999958564,
+              "peak_tree_mib": 27.96875,
+              "cpu_core_percent": 54.672936325740416
+            },
+            {
+              "wall_s": 0.19115303600005973,
+              "tasks_s": 669.6205442426768,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.0166865199980748,
+              "peak_tree_mib": 27.94140625,
+              "cpu_core_percent": 36.61987351327139
+            }
+          ],
+          "median_s": 0.19115303600005973,
+          "range_s": [
+            0.17091709999999694,
+            0.2753441979999707
+          ]
+        }
+      },
+      "crash": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 1.1202127149999797,
+              "tasks_s": 28.566003198776922,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.03574216981298446,
+              "peak_tree_mib": 27.90234375,
+              "cpu_core_percent": 9.819563599579567
+            },
+            {
+              "wall_s": 1.1275834699999905,
+              "tasks_s": 28.379273775625915,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.0290909423024634,
+              "peak_tree_mib": 27.91796875,
+              "cpu_core_percent": 10.642227665859718
+            },
+            {
+              "wall_s": 1.1295340850000457,
+              "tasks_s": 28.330265040207887,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.03475400000134646,
+              "peak_tree_mib": 27.90625,
+              "cpu_core_percent": 10.62384939007796
+            },
+            {
+              "wall_s": 1.136500430999945,
+              "tasks_s": 28.156610527498824,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.042035230773780526,
+              "peak_tree_mib": 27.984375,
+              "cpu_core_percent": 14.07830526374941
+            },
+            {
+              "wall_s": 1.1428146069999912,
+              "tasks_s": 28.00104216728851,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.0453040980399986,
+              "peak_tree_mib": 27.953125,
+              "cpu_core_percent": 14.000521083644255
+            }
+          ],
+          "median_s": 1.1295340850000457,
+          "range_s": [
+            1.1202127149999797,
+            1.1428146069999912
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 1.116818434000038,
+              "tasks_s": 28.65282218291081,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.03816926414830685,
+              "peak_tree_mib": 27.52734375,
+              "cpu_core_percent": 8.954006932159627
+            },
+            {
+              "wall_s": 1.1253716720000284,
+              "tasks_s": 28.43505021157063,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.032641346148938495,
+              "peak_tree_mib": 27.546875,
+              "cpu_core_percent": 11.551739148450569
+            },
+            {
+              "wall_s": 1.1130687160000434,
+              "tasks_s": 28.74934812200647,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.055599372558390314,
+              "peak_tree_mib": 27.63671875,
+              "cpu_core_percent": 11.679422674565128
+            },
+            {
+              "wall_s": 1.1435402640000802,
+              "tasks_s": 27.983273529927718,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.059210039201692176,
+              "peak_tree_mib": 27.62890625,
+              "cpu_core_percent": 14.8661140627741
+            },
+            {
+              "wall_s": 1.1531190339999284,
+              "tasks_s": 27.750821083057403,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.034789442303498126,
+              "peak_tree_mib": 27.61328125,
+              "cpu_core_percent": 13.008197382683159
+            }
+          ],
+          "median_s": 1.1253716720000284,
+          "range_s": [
+            1.1130687160000434,
+            1.1531190339999284
+          ]
+        }
+      },
+      "large": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.5597345740000037,
+              "tasks_s": 228.6798170877312,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 9.05261757895316,
+              "peak_tree_mib": 65.8203125,
+              "cpu_core_percent": 76.82212605290971
+            },
+            {
+              "wall_s": 0.4633104069999945,
+              "tasks_s": 276.2726631348938,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 6.408283842108032,
+              "peak_tree_mib": 64.078125,
+              "cpu_core_percent": 75.54330632594751
+            },
+            {
+              "wall_s": 0.44576968299998043,
+              "tasks_s": 287.14379842651977,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.958827315782257,
+              "peak_tree_mib": 64.08203125,
+              "cpu_core_percent": 80.75919330745869
+            },
+            {
+              "wall_s": 0.4281999979999682,
+              "tasks_s": 298.92573703377155,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 6.110706578947668,
+              "peak_tree_mib": 64.0703125,
+              "cpu_core_percent": 74.73143425844289
+            },
+            {
+              "wall_s": 0.43157080499997846,
+              "tasks_s": 296.59096147619715,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 6.469098368412281,
+              "peak_tree_mib": 65.83203125,
+              "cpu_core_percent": 76.46485725558206
+            }
+          ],
+          "median_s": 0.44576968299998043,
+          "range_s": [
+            0.4281999979999682,
+            0.5597345740000037
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.3697474539999348,
+              "tasks_s": 346.18223496955454,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 8.79328011111132,
+              "peak_tree_mib": 63.91796875,
+              "cpu_core_percent": 78.43191261028971
+            },
+            {
+              "wall_s": 0.3670712770000364,
+              "tasks_s": 348.7061179128633,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 6.007203842099635,
+              "peak_tree_mib": 63.58984375,
+              "cpu_core_percent": 76.27946329343887
+            },
+            {
+              "wall_s": 0.3046182409999574,
+              "tasks_s": 420.198079996194,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.791245222218953,
+              "peak_tree_mib": 59.51953125,
+              "cpu_core_percent": 85.35273499922691
+            },
+            {
+              "wall_s": 0.3496770079999578,
+              "tasks_s": 366.05209113438605,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.942412105259552,
+              "peak_tree_mib": 65.21484375,
+              "cpu_core_percent": 68.63476708769738
+            },
+            {
+              "wall_s": 0.3340873700000202,
+              "tasks_s": 383.1333103073973,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 7.2606272777938505,
+              "peak_tree_mib": 59.53125,
+              "cpu_core_percent": 74.83072466941354
+            }
+          ],
+          "median_s": 0.3496770079999578,
+          "range_s": [
+            0.3046182409999574,
+            0.3697474539999348
+          ]
+        }
+      }
+    },
+    "batch_size": 16
+  },
+  "standard": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "observer": "7.2.2",
+    "cpus": 5,
+    "rounds": 5,
+    "size": 128,
+    "cases": {
+      "fixed": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.20291763200009427,
+              "tasks_s": 630.7978204670777,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.014867833335251312,
+              "peak_tree_mib": 41.3671875,
+              "cpu_core_percent": 78.84972755838471
+            },
+            {
+              "wall_s": 0.21641709499999706,
+              "tasks_s": 591.4505044067879,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.01356427776985,
+              "peak_tree_mib": 41.3828125,
+              "cpu_core_percent": 83.17272718220455
+            },
+            {
+              "wall_s": 0.22066747699989264,
+              "tasks_s": 580.0582928677899,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.035504722196340786,
+              "peak_tree_mib": 41.1328125,
+              "cpu_core_percent": 95.16581367362178
+            },
+            {
+              "wall_s": 0.20881689299994832,
+              "tasks_s": 612.9772268952956,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8851155555555326,
+              "peak_tree_mib": 41.4140625,
+              "cpu_core_percent": 90.98880711727045
+            },
+            {
+              "wall_s": 0.1761958390000018,
+              "tasks_s": 726.4643746779894,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8983481111073768,
+              "peak_tree_mib": 41.4453125,
+              "cpu_core_percent": 85.13254390757689
+            }
+          ],
+          "median_s": 0.20881689299994832,
+          "range_s": [
+            0.1761958390000018,
+            0.22066747699989264
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.17497518699997272,
+              "tasks_s": 731.5322943476549,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.0034785555572956,
+              "peak_tree_mib": 40.84375,
+              "cpu_core_percent": 74.2962486446837
+            },
+            {
+              "wall_s": 0.14214430100003028,
+              "tasks_s": 900.4933655410689,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.48404361111427835,
+              "peak_tree_mib": 40.92578125,
+              "cpu_core_percent": 84.42125301947523
+            },
+            {
+              "wall_s": 0.19882924000000912,
+              "tasks_s": 643.768491998431,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8887656666619377,
+              "peak_tree_mib": 40.8828125,
+              "cpu_core_percent": 80.47106149980388
+            },
+            {
+              "wall_s": 0.15379631500002233,
+              "tasks_s": 832.269615822599,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8833620000009432,
+              "peak_tree_mib": 40.84765625,
+              "cpu_core_percent": 84.52738285698271
+            },
+            {
+              "wall_s": 0.22093860199993287,
+              "tasks_s": 579.3464738227993,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.1461766315748094,
+              "peak_tree_mib": 41.4296875,
+              "cpu_core_percent": 67.8921649011093
+            }
+          ],
+          "median_s": 0.17497518699997272,
+          "range_s": [
+            0.14214430100003028,
+            0.22093860199993287
+          ]
+        }
+      },
+      "adaptive": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.21773339300000316,
+              "tasks_s": 587.8749154476187,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.03143047999856208,
+              "peak_tree_mib": 28.26953125,
+              "cpu_core_percent": 55.11327332321426
+            },
+            {
+              "wall_s": 0.1708740610000632,
+              "tasks_s": 749.089705311988,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.015680440005780838,
+              "peak_tree_mib": 28.30859375,
+              "cpu_core_percent": 58.522633227499064
+            },
+            {
+              "wall_s": 0.1712561829999686,
+              "tasks_s": 747.4182698561224,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.017272120003326563,
+              "peak_tree_mib": 28.234375,
+              "cpu_core_percent": 58.392052332509564
+            },
+            {
+              "wall_s": 0.1811086540000133,
+              "tasks_s": 706.758054753091,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.021311759992386214,
+              "peak_tree_mib": 28.2421875,
+              "cpu_core_percent": 49.693925724826705
+            },
+            {
+              "wall_s": 0.17320796900003188,
+              "tasks_s": 738.9960215974614,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.022288479999588162,
+              "peak_tree_mib": 28.17578125,
+              "cpu_core_percent": 51.96065776857151
+            }
+          ],
+          "median_s": 0.17320796900003188,
+          "range_s": [
+            0.1708740610000632,
+            0.21773339300000316
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.23259508299997833,
+              "tasks_s": 550.3125790497124,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.021941039999546774,
+              "peak_tree_mib": 27.9453125,
+              "cpu_core_percent": 60.190438333562305
+            },
+            {
+              "wall_s": 0.23156394600005115,
+              "tasks_s": 552.763079965703,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.0367216399854442,
+              "peak_tree_mib": 27.8203125,
+              "cpu_core_percent": 56.140000309016706
+            },
+            {
+              "wall_s": 0.1718903800000362,
+              "tasks_s": 744.66063778539,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.01801275999241625,
+              "peak_tree_mib": 27.91796875,
+              "cpu_core_percent": 52.35895109428523
+            },
+            {
+              "wall_s": 0.18213266600002953,
+              "tasks_s": 702.7844197919952,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.0170918800176878,
+              "peak_tree_mib": 27.84765625,
+              "cpu_core_percent": 49.41452951662466
+            },
+            {
+              "wall_s": 0.13871158300003117,
+              "tasks_s": 922.7780206356035,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.02025631999003963,
+              "peak_tree_mib": 27.83984375,
+              "cpu_core_percent": 50.46442300350958
+            }
+          ],
+          "median_s": 0.18213266600002953,
+          "range_s": [
+            0.13871158300003117,
+            0.23259508299997833
+          ]
+        }
+      },
+      "crash": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 1.122521120999977,
+              "tasks_s": 28.507258706627628,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.03575965384619359,
+              "peak_tree_mib": 27.82421875,
+              "cpu_core_percent": 14.253629353313814
+            },
+            {
+              "wall_s": 1.135184281000079,
+              "tasks_s": 28.189255731949107,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.05578984614920465,
+              "peak_tree_mib": 27.8515625,
+              "cpu_core_percent": 13.213713624351145
+            },
+            {
+              "wall_s": 1.1368779470000163,
+              "tasks_s": 28.147260736687983,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.04142909615613742,
+              "peak_tree_mib": 27.8671875,
+              "cpu_core_percent": 11.434824674279493
+            },
+            {
+              "wall_s": 1.150830510999981,
+              "tasks_s": 27.80600591845147,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.12114200001178688,
+              "peak_tree_mib": 27.86328125,
+              "cpu_core_percent": 17.378753699032167
+            },
+            {
+              "wall_s": 1.1262123160000783,
+              "tasks_s": 28.41382530218909,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.040320078431820956,
+              "peak_tree_mib": 27.859375,
+              "cpu_core_percent": 12.431048569707729
+            }
+          ],
+          "median_s": 1.135184281000079,
+          "range_s": [
+            1.122521120999977,
+            1.150830510999981
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 1.1330794080000715,
+              "tasks_s": 28.241621702825952,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.055725510199928455,
+              "peak_tree_mib": 27.6875,
+              "cpu_core_percent": 15.885912207839597
+            },
+            {
+              "wall_s": 1.52835375199993,
+              "tasks_s": 20.937561057527645,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.0393467884691745,
+              "peak_tree_mib": 27.6171875,
+              "cpu_core_percent": 8.505884179620606
+            },
+            {
+              "wall_s": 1.1032802980000724,
+              "tasks_s": 29.004415340332578,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.05863348076436873,
+              "peak_tree_mib": 27.53515625,
+              "cpu_core_percent": 11.78304373201011
+            },
+            {
+              "wall_s": 1.131459474000053,
+              "tasks_s": 28.282055818464517,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.06736088461532465,
+              "peak_tree_mib": 27.63671875,
+              "cpu_core_percent": 11.48958517625121
+            },
+            {
+              "wall_s": 1.1382299770000373,
+              "tasks_s": 28.11382642050988,
+              "db_bytes": 24576,
+              "correct": true,
+              "replays": 16,
+              "replay_rate": 0.3333333333333333,
+              "retry_fraction": 0.5,
+              "restarts": 1,
+              "sqlite_ms": 0.05767670589808832,
+              "peak_tree_mib": 27.6484375,
+              "cpu_core_percent": 14.935470285895873
+            }
+          ],
+          "median_s": 1.1330794080000715,
+          "range_s": [
+            1.1032802980000724,
+            1.52835375199993
+          ]
+        }
+      },
+      "large": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.5478890589999992,
+              "tasks_s": 233.6239388200672,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 9.974892888894576,
+              "peak_tree_mib": 60.203125,
+              "cpu_core_percent": 76.65785492533456
+            },
+            {
+              "wall_s": 0.405957472999944,
+              "tasks_s": 315.3039628858308,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 7.179964388891828,
+              "peak_tree_mib": 60.1953125,
+              "cpu_core_percent": 78.8259907214577
+            },
+            {
+              "wall_s": 0.4016158350000296,
+              "tasks_s": 318.7125328362378,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 6.56252984210943,
+              "peak_tree_mib": 64.28125,
+              "cpu_core_percent": 74.69824988349323
+            },
+            {
+              "wall_s": 0.3388519489999453,
+              "tasks_s": 377.7460934716969,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 6.635044666678722,
+              "peak_tree_mib": 65.6328125,
+              "cpu_core_percent": 82.6319579469337
+            },
+            {
+              "wall_s": 0.3683379380000815,
+              "tasks_s": 347.5069679082899,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.219305473695194,
+              "peak_tree_mib": 64.08984375,
+              "cpu_core_percent": 78.73204741672194
+            }
+          ],
+          "median_s": 0.4016158350000296,
+          "range_s": [
+            0.3388519489999453,
+            0.5478890589999992
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.4576744590000317,
+              "tasks_s": 279.67477206323883,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 8.54182878946942,
+              "peak_tree_mib": 65.28515625,
+              "cpu_core_percent": 80.84348879952998
+            },
+            {
+              "wall_s": 0.4014071880000074,
+              "tasks_s": 318.8781960725567,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 10.019362944433396,
+              "peak_tree_mib": 59.55859375,
+              "cpu_core_percent": 72.24584129768863
+            },
+            {
+              "wall_s": 0.37905040600003304,
+              "tasks_s": 337.6859593707673,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 9.976099722223353,
+              "peak_tree_mib": 59.546875,
+              "cpu_core_percent": 73.86880361235535
+            },
+            {
+              "wall_s": 0.29945274099998187,
+              "tasks_s": 427.44641298844465,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.791477111131371,
+              "peak_tree_mib": 59.53125,
+              "cpu_core_percent": 86.82505263827782
+            },
+            {
+              "wall_s": 0.32189712700005657,
+              "tasks_s": 397.6425673410173,
+              "db_bytes": 12718080,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 7.187922000014169,
+              "peak_tree_mib": 59.5859375,
+              "cpu_core_percent": 74.55798137644075
+            }
+          ],
+          "median_s": 0.37905040600003304,
+          "range_s": [
+            0.29945274099998187,
+            0.4576744590000317
+          ]
+        }
+      }
+    },
+    "batch_size": 16
+  },
+  "repeat": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "observer": "7.2.2",
+    "cpus": 5,
+    "rounds": 15,
+    "size": 128,
+    "cases": {
+      "fixed": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.2351360330000034,
+              "tasks_s": 544.3657374282492,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.0277301052532684,
+              "peak_tree_mib": 41.875,
+              "cpu_core_percent": 76.55143182584754
+            },
+            {
+              "wall_s": 0.19388820400001805,
+              "tasks_s": 660.1742517558628,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.9168822777718457,
+              "peak_tree_mib": 41.8203125,
+              "cpu_core_percent": 87.67939281132553
+            },
+            {
+              "wall_s": 0.14096458799997436,
+              "tasks_s": 908.0294690750509,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.9439736110926888,
+              "peak_tree_mib": 41.6796875,
+              "cpu_core_percent": 70.93980227148835
+            },
+            {
+              "wall_s": 0.14190044999998008,
+              "tasks_s": 902.0408321468886,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8834526111138277,
+              "peak_tree_mib": 41.35546875,
+              "cpu_core_percent": 77.51913401262324
+            },
+            {
+              "wall_s": 0.16888034900000548,
+              "tasks_s": 757.93306182708,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.020135277768278885,
+              "peak_tree_mib": 41.14453125,
+              "cpu_core_percent": 76.9775765918128
+            },
+            {
+              "wall_s": 0.1660142780000342,
+              "tasks_s": 771.0180205101011,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8861449999955464,
+              "peak_tree_mib": 41.6328125,
+              "cpu_core_percent": 78.30651770805714
+            },
+            {
+              "wall_s": 0.16622485100003814,
+              "tasks_s": 770.0412978560627,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.058766333334461,
+              "peak_tree_mib": 41.58203125,
+              "cpu_core_percent": 78.20731931350636
+            },
+            {
+              "wall_s": 0.18808321599999545,
+              "tasks_s": 680.549826413023,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.014069833315918,
+              "peak_tree_mib": 41.359375,
+              "cpu_core_percent": 74.43513726392439
+            },
+            {
+              "wall_s": 0.1752520430000004,
+              "tasks_s": 730.3766495891846,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.9647567222212576,
+              "peak_tree_mib": 41.7109375,
+              "cpu_core_percent": 79.88494604881707
+            },
+            {
+              "wall_s": 0.14107225400005063,
+              "tasks_s": 907.3364631995889,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8780942222191597,
+              "peak_tree_mib": 41.3828125,
+              "cpu_core_percent": 77.97422730621467
+            },
+            {
+              "wall_s": 0.16763385600006586,
+              "tasks_s": 763.5689057940044,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.014200888876479844,
+              "peak_tree_mib": 41.1171875,
+              "cpu_core_percent": 77.54996699470358
+            },
+            {
+              "wall_s": 0.21096715500004848,
+              "tasks_s": 606.7295167343494,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.0361039473698264,
+              "peak_tree_mib": 41.79296875,
+              "cpu_core_percent": 56.880892193845256
+            },
+            {
+              "wall_s": 0.19908382900007382,
+              "tasks_s": 642.9452389121597,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.023331222217216743,
+              "peak_tree_mib": 41.15234375,
+              "cpu_core_percent": 75.34514518501871
+            },
+            {
+              "wall_s": 0.18651874400006818,
+              "tasks_s": 686.2581060483294,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.02850255553868111,
+              "peak_tree_mib": 41.28515625,
+              "cpu_core_percent": 75.05948034903604
+            },
+            {
+              "wall_s": 0.16436856600000738,
+              "tasks_s": 778.737705845741,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.883484055573111,
+              "peak_tree_mib": 41.4296875,
+              "cpu_core_percent": 66.92277159611837
+            }
+          ],
+          "median_s": 0.16888034900000548,
+          "range_s": [
+            0.14096458799997436,
+            0.2351360330000034
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.22210368800006108,
+              "tasks_s": 576.3074046747247,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.0104499444531836,
+              "peak_tree_mib": 41.359375,
+              "cpu_core_percent": 85.54563038140445
+            },
+            {
+              "wall_s": 0.21443857399992794,
+              "tasks_s": 596.9075321310569,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8904718888911196,
+              "peak_tree_mib": 40.83203125,
+              "cpu_core_percent": 93.26680189547763
+            },
+            {
+              "wall_s": 0.18598791500005518,
+              "tasks_s": 688.216758599407,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.1220572631663295,
+              "peak_tree_mib": 41.62109375,
+              "cpu_core_percent": 59.14362769213653
+            },
+            {
+              "wall_s": 0.1647760539999581,
+              "tasks_s": 776.8119025355016,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8970529999870047,
+              "peak_tree_mib": 40.85546875,
+              "cpu_core_percent": 66.75727287414468
+            },
+            {
+              "wall_s": 0.16371350500003246,
+              "tasks_s": 781.8536412128897,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.0463638333312195,
+              "peak_tree_mib": 40.83203125,
+              "cpu_core_percent": 85.51524200765982
+            },
+            {
+              "wall_s": 0.17650984500005507,
+              "tasks_s": 725.1720151924674,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8871312222156829,
+              "peak_tree_mib": 41.37890625,
+              "cpu_core_percent": 84.98109553036728
+            },
+            {
+              "wall_s": 0.16896469600010278,
+              "tasks_s": 757.5547024327623,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 0.4923982777616705,
+              "peak_tree_mib": 40.8359375,
+              "cpu_core_percent": 88.77594169133934
+            },
+            {
+              "wall_s": 0.18361780299994734,
+              "tasks_s": 697.1001608163056,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.0055142222080473,
+              "peak_tree_mib": 40.87890625,
+              "cpu_core_percent": 87.1375201020382
+            },
+            {
+              "wall_s": 0.1726518149999947,
+              "tasks_s": 741.3765097112007,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.0674942222345232,
+              "peak_tree_mib": 40.95703125,
+              "cpu_core_percent": 92.67206371390009
+            },
+            {
+              "wall_s": 0.14434963500002596,
+              "tasks_s": 886.7358757088439,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8918221666758148,
+              "peak_tree_mib": 40.96484375,
+              "cpu_core_percent": 69.27624028975343
+            },
+            {
+              "wall_s": 0.16317794799999774,
+              "tasks_s": 784.4197182820425,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8859248333645457,
+              "peak_tree_mib": 40.8515625,
+              "cpu_core_percent": 85.79590668709841
+            },
+            {
+              "wall_s": 0.24324154900000394,
+              "tasks_s": 526.2258875024593,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.034203222219983,
+              "peak_tree_mib": 40.86328125,
+              "cpu_core_percent": 111.00077314504999
+            },
+            {
+              "wall_s": 0.22498544899997341,
+              "tasks_s": 568.9256819449471,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.81266733333526,
+              "peak_tree_mib": 40.9375,
+              "cpu_core_percent": 66.6709783529235
+            },
+            {
+              "wall_s": 0.25915093100002196,
+              "tasks_s": 493.92066432510387,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.0264907222267032,
+              "peak_tree_mib": 41.26171875,
+              "cpu_core_percent": 81.03385899083736
+            },
+            {
+              "wall_s": 0.22276830300006623,
+              "tasks_s": 574.588028351421,
+              "db_bytes": 65536,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.851013789477532,
+              "peak_tree_mib": 41.6328125,
+              "cpu_core_percent": 58.3565966294412
+            }
+          ],
+          "median_s": 0.18361780299994734,
+          "range_s": [
+            0.14434963500002596,
+            0.25915093100002196
+          ]
+        }
+      }
+    },
+    "batch_size": 16
+  },
+  "scale": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "observer": "7.2.2",
+    "cpus": 5,
+    "rounds": 5,
+    "size": 1000,
+    "cases": {
+      "fixed": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.4331008599999677,
+              "tasks_s": 2308.930995888751,
+              "db_bytes": 380928,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.9888243046759513,
+              "peak_tree_mib": 42.109375,
+              "cpu_core_percent": 64.65006788488503
+            },
+            {
+              "wall_s": 0.3700000139999702,
+              "tasks_s": 2702.702600438498,
+              "db_bytes": 380928,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.7317428906231669,
+              "peak_tree_mib": 42.28125,
+              "cpu_core_percent": 56.75675460920846
+            },
+            {
+              "wall_s": 0.3371213540000326,
+              "tasks_s": 2966.290886455989,
+              "db_bytes": 380928,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8289340390555964,
+              "peak_tree_mib": 41.71875,
+              "cpu_core_percent": 50.42694506975181
+            },
+            {
+              "wall_s": 0.5076193460000695,
+              "tasks_s": 1969.9800803097505,
+              "db_bytes": 380928,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.5950912265626513,
+              "peak_tree_mib": 41.71484375,
+              "cpu_core_percent": 47.27952192743401
+            },
+            {
+              "wall_s": 0.37180363599998145,
+              "tasks_s": 2689.5917715017986,
+              "db_bytes": 380928,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.8204363359330955,
+              "peak_tree_mib": 41.7265625,
+              "cpu_core_percent": 59.171018973039565
+            }
+          ],
+          "median_s": 0.37180363599998145,
+          "range_s": [
+            0.3371213540000326,
+            0.5076193460000695
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.3750708720000375,
+              "tasks_s": 2666.1627832296717,
+              "db_bytes": 385024,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 1.831390472863697,
+              "peak_tree_mib": 41.93359375,
+              "cpu_core_percent": 45.32476731490442
+            },
+            {
+              "wall_s": 0.42139611400000376,
+              "tasks_s": 2373.06412369999,
+              "db_bytes": 385024,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.021182821700437,
+              "peak_tree_mib": 41.94140625,
+              "cpu_core_percent": 40.34209010289983
+            },
+            {
+              "wall_s": 0.4481033000000707,
+              "tasks_s": 2231.6282874949643,
+              "db_bytes": 380928,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.5962097265557205,
+              "peak_tree_mib": 41.25,
+              "cpu_core_percent": 40.16930917490936
+            },
+            {
+              "wall_s": 0.49470648500005154,
+              "tasks_s": 2021.4006291021146,
+              "db_bytes": 380928,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.5940172187484123,
+              "peak_tree_mib": 41.1640625,
+              "cpu_core_percent": 40.42801258204229
+            },
+            {
+              "wall_s": 0.45279089999996813,
+              "tasks_s": 2208.5249504795047,
+              "db_bytes": 380928,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 2.596827906249821,
+              "peak_tree_mib": 41.16015625,
+              "cpu_core_percent": 44.170499009590095
+            }
+          ],
+          "median_s": 0.4481033000000707,
+          "range_s": [
+            0.3750708720000375,
+            0.49470648500005154
+          ]
+        }
+      }
+    },
+    "batch_size": 16
+  },
+  "10k": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "observer": "7.2.2",
+    "cpus": 5,
+    "rounds": 5,
+    "size": 10000,
+    "batch_size": 256,
+    "cases": {
+      "fixed": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.6989382279999745,
+              "tasks_s": 14307.41601960333,
+              "db_bytes": 3751936,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.326179256098563,
+              "peak_tree_mib": 45.08984375,
+              "cpu_core_percent": 74.39856330193732
+            },
+            {
+              "wall_s": 0.6453713180000022,
+              "tasks_s": 15494.95572717715,
+              "db_bytes": 3747840,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.196086964279597,
+              "peak_tree_mib": 45.81640625,
+              "cpu_core_percent": 65.07881405414403
+            },
+            {
+              "wall_s": 0.542859369000098,
+              "tasks_s": 18420.97709102667,
+              "db_bytes": 3751936,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 3.8523265903630812,
+              "peak_tree_mib": 46.328125,
+              "cpu_core_percent": 73.68390836410668
+            },
+            {
+              "wall_s": 0.600502059000064,
+              "tasks_s": 16652.732243169434,
+              "db_bytes": 3756032,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.060101130958455,
+              "peak_tree_mib": 47.8828125,
+              "cpu_core_percent": 68.27620219699467
+            },
+            {
+              "wall_s": 0.6076061979999849,
+              "tasks_s": 16458.028296808534,
+              "db_bytes": 3747840,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 4.982254036146613,
+              "peak_tree_mib": 47.66015625,
+              "cpu_core_percent": 70.7695216762767
+            }
+          ],
+          "median_s": 0.6076061979999849,
+          "range_s": [
+            0.542859369000098,
+            0.6989382279999745
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 0.6995767069998919,
+              "tasks_s": 14294.35814534852,
+              "db_bytes": 3751936,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.565662166660667,
+              "peak_tree_mib": 46.4296875,
+              "cpu_core_percent": 67.18348328313805
+            },
+            {
+              "wall_s": 0.6164187059999904,
+              "tasks_s": 16222.739353403327,
+              "db_bytes": 3751936,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.275896560973007,
+              "peak_tree_mib": 45.44140625,
+              "cpu_core_percent": 68.13550528429398
+            },
+            {
+              "wall_s": 0.5978461780000544,
+              "tasks_s": 16726.71059544532,
+              "db_bytes": 3751936,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.27358031707874,
+              "peak_tree_mib": 44.24609375,
+              "cpu_core_percent": 63.56150026269223
+            },
+            {
+              "wall_s": 0.5222731799999565,
+              "tasks_s": 19147.067823779184,
+              "db_bytes": 3756032,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 4.424516914629593,
+              "peak_tree_mib": 46.80078125,
+              "cpu_core_percent": 72.75885773036089
+            },
+            {
+              "wall_s": 0.6600593299999673,
+              "tasks_s": 15150.153244558327,
+              "db_bytes": 3751936,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 5.680551109761137,
+              "peak_tree_mib": 46.4921875,
+              "cpu_core_percent": 66.66067427605664
+            }
+          ],
+          "median_s": 0.6164187059999904,
+          "range_s": [
+            0.5222731799999565,
+            0.6995767069998919
+          ]
+        }
+      }
+    }
+  },
+  "100k": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "observer": "7.2.2",
+    "cpus": 5,
+    "rounds": 5,
+    "size": 100000,
+    "batch_size": 1024,
+    "cases": {
+      "fixed": {
+        "current": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 4.6268405030000395,
+              "tasks_s": 21613.020793597723,
+              "db_bytes": 37867520,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 19.69791626499898,
+              "peak_tree_mib": 52.328125,
+              "cpu_core_percent": 96.17794253150987
+            },
+            {
+              "wall_s": 4.17992910800001,
+              "tasks_s": 23923.85072000598,
+              "db_bytes": 37871616,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 16.955245778890184,
+              "peak_tree_mib": 52.328125,
+              "cpu_core_percent": 96.89159541602422
+            },
+            {
+              "wall_s": 3.9911333359999617,
+              "tasks_s": 25055.539763104764,
+              "db_bytes": 37826560,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 16.632000005024313,
+              "peak_tree_mib": 50.3125,
+              "cpu_core_percent": 94.20882950927391
+            },
+            {
+              "wall_s": 4.142875988000014,
+              "tasks_s": 24137.821235695566,
+              "db_bytes": 37847040,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 17.312120633171766,
+              "peak_tree_mib": 50.21484375,
+              "cpu_core_percent": 93.6547463944988
+            },
+            {
+              "wall_s": 4.408917202999987,
+              "tasks_s": 22681.30595239039,
+              "db_bytes": 37863424,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 19.30037910605821,
+              "peak_tree_mib": 49.99609375,
+              "cpu_core_percent": 94.12741970242013
+            }
+          ],
+          "median_s": 4.17992910800001,
+          "range_s": [
+            3.9911333359999617,
+            4.6268405030000395
+          ]
+        },
+        "baseline": {
+          "failures": 0,
+          "samples": [
+            {
+              "wall_s": 4.83762101800005,
+              "tasks_s": 20671.317498397508,
+              "db_bytes": 37847040,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 20.93582830303601,
+              "peak_tree_mib": 49.4296875,
+              "cpu_core_percent": 99.01561081732407
+            },
+            {
+              "wall_s": 4.427648440999974,
+              "tasks_s": 22585.35232246561,
+              "db_bytes": 37871616,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 18.928412884421352,
+              "peak_tree_mib": 52.140625,
+              "cpu_core_percent": 100.50481783497197
+            },
+            {
+              "wall_s": 4.5917625960000805,
+              "tasks_s": 21778.129402227973,
+              "db_bytes": 37834752,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 19.563061733667574,
+              "peak_tree_mib": 52.14453125,
+              "cpu_core_percent": 99.9616139562264
+            },
+            {
+              "wall_s": 4.7047224600000845,
+              "tasks_s": 21255.23893283988,
+              "db_bytes": 37842944,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 20.0917155671672,
+              "peak_tree_mib": 51.1875,
+              "cpu_core_percent": 96.07367997643624
+            },
+            {
+              "wall_s": 5.449026322000009,
+              "tasks_s": 18351.90254013969,
+              "db_bytes": 37847040,
+              "correct": true,
+              "replays": 0,
+              "replay_rate": 0.0,
+              "retry_fraction": 0.0,
+              "restarts": 0,
+              "sqlite_ms": 24.23465431312973,
+              "peak_tree_mib": 49.90625,
+              "cpu_core_percent": 99.83434981835993
+            }
+          ],
+          "median_s": 4.7047224600000845,
+          "range_s": [
+            4.427648440999974,
+            5.449026322000009
+          ]
+        }
+      }
+    }
+  }
+}

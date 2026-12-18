@@ -19,3 +19,20 @@ The concurrent runner supports lease recovery and [v0.5.1 execution telemetry](d
 
 The [v0.5.4 balanced scheduler](docs/V0.5.4-SCHEDULING.md) is optional.
 FIFO remains the default.
+
+## v0.5.5 reliability candidate
+
+Local review build. Python 3.10+ and SQLite, with no mandatory third-party
+packages. Keep all five runtime files together. Run from this directory.
+
+```powershell
+python salt_concurrent.py run examples/hello.slt --db example055.db --workers 2
+python -B -m unittest discover -s tests -v
+```
+
+Start with [testing](TESTING.md), [developer integration](docs/DEVELOPER-GUIDE.md)
+and [migration](docs/MIGRATION.md). Review the [candidate report](docs/V0.5.5-RELIABILITY.md),
+[execution guarantees](docs/RELIABILITY-GUARANTEES.md), [limits](docs/KNOWN-LIMITATIONS.md)
+and [benchmark method](docs/BENCHMARK-METHODOLOGY.md). See also
+[architecture](ARCHITECTURE.md), [security](SECURITY.md), [roadmap](ROADMAP.md)
+and [changes](CHANGELOG.md). Older version notes describe historical behavior.

@@ -1,0 +1,20 @@
+# Changelog
+
+## v0.5.5 candidate (unreleased)
+
+- Admit bounded v1 workloads and finite execution settings before writing state.
+- Exclude exhausted claims under the SQLite write lock. Honor live final
+  attempts and reopen committed jobs without starting workers.
+- Replace total-job deadlines with a monotonic progress watch. Detect large
+  wall-clock shifts and malformed lease state.
+- Bound serial recomputation at the transaction boundary. A zero setting still
+  permits one in-flight computation.
+- Remove result payloads and raw worker stderr from failure reports.
+- Add fault tests and a paired reliability benchmark.
+
+Read the [compatibility notes](docs/MIGRATION.md) before upgrading.
+
+## v0.5.4 baseline
+
+Commit 20f65fb introduced execution telemetry, optional adaptive batches,
+automatic worker selection and balanced scheduling. FIFO remained the default.
