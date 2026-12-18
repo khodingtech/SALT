@@ -12,16 +12,23 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
       - name: Runtime and SQLite versions
         run: python -c "import sys, platform, sqlite3; print(sys.version, platform.platform(), sqlite3.sqlite_version)"
       - name: Regression tests
-        run: python -B -m unittest discover -s tests -v
+        shell: python
+        run: |
+          import os, sys, unittest
+          sys.path.insert(0, os.getcwd())
+          suite = unittest.defaultTestLoader.discover("tests")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          print(f"::notice::Tests {result.testsRun}, failures {len(result.failures)}, errors {len(result.errors)}, skipped {len(result.skipped)}")
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 114))
       - name: Adaptive execution and resume
         shell: python
         run: |
@@ -37,6 +44,18 @@ jobs:
         run: python benchmark_reliability.py --rounds 5 --cases fixed adaptive crash large --output windows055.json
       - name: Record benchmark samples
         if: always()
-        shell: pwsh
+        shell: python
         run: |
-          if (Test-Path windows055.json) { Get-Content windows055.json }
+          import json, os
+          from pathlib import Path
+          data = json.loads(Path("windows055.json").read_text(encoding="utf-8"))
+          lines = [f"Python {data['python']}, SQLite {data['sqlite']}, {data['platform']}"]
+          for case, group in data["cases"].items():
+              r = group["current"]
+              replay = sum(x.get("replays", 0) for x in r["samples"])
+              lines.append(f"{case} median {r['median_s']} s, {len(r['samples'])} runs, {r['failures']} failures, {replay} replayed claims")
+          print("::notice::" + " | ".join(lines))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              for line in lines:
+                  print("- " + line, file=summary)
+          print(json.dumps(data, indent=2))
