@@ -5,6 +5,8 @@ from pathlib import Path
 import tempfile
 import time
 
+from salt_validation import integer, MAX_WORKERS
+
 
 def select(trials):
     best = None
@@ -17,6 +19,7 @@ def select(trials):
 
 
 def calibrate(database, job, remaining, maximum, connect, run, **settings):
+    integer("maximum", maximum, high=MAX_WORKERS)
     start = time.perf_counter()
     trials = []
     batch = 1 if settings["adaptive"] else settings["batch_size"]
@@ -41,14 +44,14 @@ def calibrate(database, job, remaining, maximum, connect, run, **settings):
             with tempfile.TemporaryDirectory(dir=Path(database).resolve().parent) as folder:
                 path = Path(folder) / "sample.slt"
                 path.write_text(json.dumps(dict(version=1, operation=rows[0][0],
-                                                items=[r[1] for r in rows])), encoding="utf-8")
+                                                items=[r[1] for r in rows]), ensure_ascii=False), encoding="utf-8")
                 for count in sorted({1, 2, limit}):
                     trial = dict(workers=count)
                     trials.append(trial)
                     try:
                         report = run(path, path.with_suffix(f".{count}.db"),
                                      workers=count, max_restarts=0, **settings)
-                    except RuntimeError:
+                    except (RuntimeError, ValueError):
                         trial["excluded"] = "worker failure"
                         continue
                     t = report["telemetry"]

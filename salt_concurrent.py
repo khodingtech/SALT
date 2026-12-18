@@ -1,4 +1,4 @@
-"""SALT v0.5.4: SQLite-backed, multi-process task claims and lease recovery.
+"""SALT v0.5.5: SQLite-backed, multi-process task claims and lease recovery.
 
 Only deterministic, side-effect-free operations are supported. Claims are leases,
 not a promise of exactly-once computation.
@@ -17,7 +17,9 @@ import time
 import threading
 import uuid
 
-from salt import load_job
+from salt_errors import ExecutionError, cli_error
+from salt_validation import (MAX_ITEMS, MAX_WORKERS, OPERATIONS, duration,
+                             integer, load_job, worker_limits)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tasks (
@@ -91,12 +93,13 @@ def balanced_rows(rows, size):
         ranked[heavy:], key=lambda row: len(row[1].encode("utf-8")))[:light]
 
 
-def claim_batch(db, job, owner, lease_seconds, batch_size, schedule="fifo"):
+def claim_batch(db, job, owner, lease_seconds, batch_size, schedule="fifo", max_task_attempts=8):
     """Claim up to batch_size tasks in one atomic write transaction."""
     if schedule not in SCHEDULES:
         raise ValueError("unknown schedule")
-    if batch_size < 1 or lease_seconds <= 0:
-        raise ValueError("invalid batch size or lease")
+    duration("lease", lease_seconds)
+    integer("batch", batch_size, high=MAX_ITEMS)
+    integer("attempts", max_task_attempts)
     db.execute("BEGIN IMMEDIATE")
     try:
         now = time.time()
@@ -105,14 +108,16 @@ def claim_batch(db, job, owner, lease_seconds, batch_size, schedule="fifo"):
             window = min(2**63 - 1, batch_size + min(64, max(4, batch_size)))
         rows = db.execute(
             """SELECT idx,input,operation FROM tasks
-               WHERE job=? AND (status='pending'
+               WHERE job=? AND attempts < ? AND (status='pending'
                   OR (status='claimed' AND lease_until<=?))
-               ORDER BY idx LIMIT ?""", (job, now, window)
+               ORDER BY idx LIMIT ?""", (job, max_task_attempts, now, window)
         ).fetchall()
         if schedule == "balanced":
             rows = balanced_rows(rows, batch_size)
         claimed = []
         for idx, item, operation in rows:
+            if operation not in OPERATIONS:
+                raise ExecutionError("invalid_state", "unsupported stored operation")
             token = uuid.uuid4().hex
             db.execute(
                 """UPDATE tasks SET status='claimed',owner=?,token=?,lease_until=?,
@@ -128,8 +133,7 @@ def claim_batch(db, job, owner, lease_seconds, batch_size, schedule="fifo"):
 
 def renew_batch(db, job, owner, batch, lease_seconds):
     """Extend only still-owned, unexpired leases, atomically."""
-    if lease_seconds <= 0:
-        raise ValueError("lease_seconds must be positive")
+    duration("lease", lease_seconds)
     db.execute("BEGIN IMMEDIATE")
     try:
         now = time.time()
@@ -164,6 +168,8 @@ class LeaseHeartbeat:
         self.lost = False
 
     def __enter__(self):
+        duration("lease", self.lease_seconds)
+        duration("heartbeat", self.interval)
         if not 0 < self.interval < self.lease_seconds:
             raise ValueError("heartbeat interval must be less than lease")
         self.thread = threading.Thread(target=self._loop, daemon=True)
@@ -189,8 +195,9 @@ class LeaseHeartbeat:
         return False
 
 
-def claim(db, job, owner, lease_seconds):
-    batch = claim_batch(db, job, owner, lease_seconds, 1)
+def claim(db, job, owner, lease_seconds, max_task_attempts=8):
+    batch = claim_batch(db, job, owner, lease_seconds, 1,
+                        max_task_attempts=max_task_attempts)
     return batch[0] if batch else None
 
 
@@ -247,17 +254,55 @@ def validate_adaptive(limit, lease, delay, heartbeat):
         raise ValueError("single task exceeds lease without heartbeat")
 
 
+def check_queue(db, job, limit):
+    """A live final attempt can still commit. Only expired or pending work is exhausted."""
+    now = time.time()
+    bad = db.execute("""
+        SELECT idx, status, attempts, lease_until FROM tasks WHERE job=? AND (
+            status NOT IN ('pending','claimed','done')
+            OR (status='claimed' AND (typeof(lease_until) NOT IN ('integer','real')
+                OR abs(lease_until)>1e12 OR owner IS NULL OR token IS NULL))
+            OR (attempts>=? AND (status='pending' OR
+                (status='claimed' AND lease_until<=?))))
+        LIMIT 1""", (job, limit, now)).fetchone()
+    if bad:
+        idx, status, attempts, expiry = bad
+        if status == "pending" or (status == "claimed" and
+                isinstance(expiry, (float, int)) and math.isfinite(expiry)
+                and expiry <= now and attempts >= limit):
+            raise ExecutionError("retry_exhausted", "retry limit exhausted",
+                                 index=idx, attempts=attempts, limit=limit)
+        raise ExecutionError("invalid_state", "invalid task state or lease", index=idx)
+
+
+class ProgressWatch:
+    """Use elapsed time for progress. Epoch time is shared only for persisted leases."""
+    def __init__(self, completed, timeout):
+        self.completed = completed
+        self.timeout = timeout
+        self.last = time.monotonic()
+        self.offset = time.time() - self.last
+
+    def check(self, completed):
+        now = time.monotonic()
+        if abs(time.time() - now - self.offset) > 2:
+            raise ExecutionError("clock_change", "wall clock changed during execution")
+        if completed > self.completed:
+            self.completed = completed
+            self.last = now
+        elif now - self.last >= self.timeout:
+            raise ExecutionError("stalled", "no committed progress", completed=completed)
+
+
 def run_worker(database, job, lease_seconds=30, poll_seconds=0.05,
                idle_timeout=60, crash_after_claim=False, work_delay=0,
                batch_size=None, crash_after_compute=False,
-               heartbeat_interval=None, adaptive=False, schedule="fifo"):
+               heartbeat_interval=None, adaptive=False, schedule="fifo",
+               max_task_attempts=8):
     if batch_size is None:
         batch_size = 64 if adaptive else 1
-    if (lease_seconds <= 0 or poll_seconds <= 0 or idle_timeout <= 0
-            or work_delay < 0 or batch_size < 1):
-        raise ValueError("invalid lease, polling, timeout, delay or batch size")
-    if heartbeat_interval is not None and not 0 < heartbeat_interval < lease_seconds:
-        raise ValueError("heartbeat interval must be less than lease")
+    worker_limits(lease_seconds, poll_seconds, idle_timeout, work_delay,
+                  heartbeat_interval, batch_size, max_task_attempts)
     if adaptive:
         validate_adaptive(batch_size, lease_seconds, work_delay, heartbeat_interval)
     size = 1 if adaptive else batch_size
@@ -268,12 +313,14 @@ def run_worker(database, job, lease_seconds=30, poll_seconds=0.05,
     processed = 0
     stale = 0
     claims = 0
-    started = idle_since = time.monotonic()
+    started = time.monotonic()
     compute_seconds = 0.0
     with closing(connect(database, WorkerConnection)) as db:
+        watch = ProgressWatch(stats(db, job)["completed"],
+                              idle_timeout + lease_seconds + batch_size * work_delay + 30)
         while True:
             cycle_start = time.monotonic()
-            batch = claim_batch(db, job, owner, lease_seconds, size, schedule)
+            batch = claim_batch(db, job, owner, lease_seconds, size, schedule, max_task_attempts)
             if not batch:
                 state = stats(db, job)
                 if state["completed"] == state["total"]:
@@ -287,11 +334,11 @@ def run_worker(database, job, lease_seconds=30, poll_seconds=0.05,
                             "sqlite_begins": db.begins, "processed": processed, "stale": stale,
                             "claims": claims, "heartbeat_renewals": renewals,
                             "heartbeat_failures": heartbeat_failures, **state}
-                if time.monotonic() - idle_since >= idle_timeout:
-                    raise TimeoutError("worker idle timeout waiting for unfinished claims")
-                time.sleep(poll_seconds)
+                check_queue(db, job, max_task_attempts)
+                watch.check(state["completed"])
+                time.sleep(min(poll_seconds, 1.0))
                 continue
-            idle_since = time.monotonic()
+            watch.last = time.monotonic()
             claims += 1
             peak = max(peak, len(batch))
             renewal_failed = False
@@ -395,16 +442,13 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
         batch_size = 64 if adaptive else 1
     if schedule not in SCHEDULES:
         raise ValueError("unknown schedule")
-    if type(max_workers) is not int or max_workers < 1:
-        raise ValueError("max_workers must be a positive integer")
-    if workers != "auto" and (type(workers) is not int or workers < 1):
-        raise ValueError("workers must be positive or auto")
-    if (batch_size < 1 or max_restarts < 0
-            or max_task_attempts < 1 or lease_seconds <= 0
-            or poll_seconds <= 0 or idle_timeout <= 0 or work_delay < 0):
-        raise ValueError("invalid execution or recovery settings")
-    if heartbeat_interval is not None and not 0 < heartbeat_interval < lease_seconds:
-        raise ValueError("heartbeat interval must be less than lease")
+    if type(max_workers) is not int or not 1 <= max_workers <= MAX_WORKERS:
+        raise ValueError("invalid max_workers")
+    if workers != "auto":
+        integer("workers", workers, high=MAX_WORKERS)
+    integer("max_restarts", max_restarts, 0, 100)
+    worker_limits(lease_seconds, poll_seconds, idle_timeout, work_delay,
+                  heartbeat_interval, batch_size, max_task_attempts)
     if adaptive:
         validate_adaptive(batch_size, lease_seconds, work_delay, heartbeat_interval)
     elif heartbeat_interval is None and work_delay * batch_size >= lease_seconds:
@@ -412,6 +456,9 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
     job, total = initialize(workload, database)
     started = time.perf_counter()
     before = counters(database, job)
+    if before[0] != total:
+        with closing(connect(database)) as db:
+            check_queue(db, job, max_task_attempts)
     tuning = None
     if workers == "auto":
         from worker_tuning import calibrate
@@ -424,6 +471,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
     script = str(Path(__file__).resolve())
     command = [
         sys.executable, script, "worker", "--db", str(database),
+        "--max-task-attempts", str(max_task_attempts),
         "--schedule", schedule, "--job", job, "--lease-seconds", str(lease_seconds),
         "--poll-seconds", str(poll_seconds),
         "--idle-timeout", str(idle_timeout),
@@ -439,7 +487,8 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
     restarts = 0
     failures = []
     errors = []
-    deadline = time.monotonic() + idle_timeout + lease_seconds + total * work_delay + 30
+    watch = ProgressWatch(before[0], idle_timeout + lease_seconds
+                          + min(total, batch_size) * work_delay + 30)
 
     samples = []
 
@@ -461,7 +510,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
         live.add(p)
 
     try:
-        for _ in range(workers):
+        for _ in range(workers if before[0] != total else 0):
             spawn()
         while True:
             for p in list(live):
@@ -470,8 +519,12 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                     continue
                 live.remove(p)
                 stderr = collect(p)
+                if status == 79:
+                    with closing(connect(database)) as db:
+                        check_queue(db, job, max_task_attempts)
+                    raise ExecutionError("worker_state", "worker reported unsafe state")
                 if status != 0:
-                    failures.append({"exit": status, "error": stderr[-1000:]})
+                    failures.append({"exit": status, "error": "worker exited"})
                     if restarts < max_restarts:
                         restarts += 1
                         spawn()
@@ -482,19 +535,15 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                 break
             with closing(connect(database)) as db:
                 state = stats(db, job)
-                highest = db.execute(
-                    "SELECT COALESCE(MAX(attempts),0) FROM tasks WHERE job=?",
-                    (job,)).fetchone()[0]
-            if highest > max_task_attempts:
-                errors.append(f"retry limit exceeded: task attempts={highest}, limit={max_task_attempts}")
-                break
-            if state["completed"] == total:
-                break
+                if state["completed"] == total:
+                    break
+                # Workers check exhaustion on empty claims. Avoid scanning all
+                # pending payloads while there is still productive work.
+                if not state["pending"]:
+                    check_queue(db, job, max_task_attempts)
+            watch.check(state["completed"])
             if not live:
                 errors.append("no live workers and unfinished tasks remain")
-                break
-            if time.monotonic() >= deadline:
-                errors.append("supervisor timeout")
                 break
             time.sleep(min(0.05, poll_seconds))
         if errors:
@@ -504,6 +553,8 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
         for p in processes:
             if p not in reaped:
                 collect(p)
+        if errors:
+            raise ExecutionError("worker_failure", errors[0], restarts=restarts)
         report = results(database, job)
         elapsed = time.perf_counter() - started
         if tuning is not None:
@@ -515,8 +566,9 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                        "worker_restarts": restarts, "worker_failures": failures,
                        "max_task_attempts": max_task_attempts,
                        "heartbeat_interval": heartbeat_interval})
-        if errors or report["completed"] != total:
-            raise RuntimeError(f"worker failure: {errors}; state: {report}")
+        if report["completed"] != total:
+            raise ExecutionError("incomplete", "unfinished tasks remain",
+                                 completed=report["completed"], total=total)
         return report
     finally:
         for p in processes:
@@ -525,13 +577,14 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                 p.communicate()
 
 def main():
-    parser = argparse.ArgumentParser(description="SALT v0.5.4 concurrent execution")
+    parser = argparse.ArgumentParser(description="SALT v0.5.5 concurrent execution")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
     run.add_argument("workload")
     worker = sub.add_parser("worker")
     worker.add_argument("--job", required=True)
     for p in (run, worker):
+        p.add_argument("--max-task-attempts", type=int, default=8)
         p.add_argument("--db", default="salt-concurrent.db")
         p.add_argument("--lease-seconds", type=float, default=30)
         p.add_argument("--poll-seconds", type=float, default=0.05)
@@ -546,7 +599,6 @@ def main():
     run.add_argument("--workers", type=lambda x: x if x == "auto" else int(x), default=2)
     run.add_argument("--max-workers", type=int, default=4, help="Auto mode ceiling")
     run.add_argument("--max-restarts", type=int, default=2)
-    run.add_argument("--max-task-attempts", type=int, default=8)
     run.add_argument("--no-heartbeat", action="store_true")
     run.add_argument("--inject-first-worker-crash", action="store_true",
                      help="TEST ONLY: crash first worker after claiming tasks")
@@ -569,8 +621,16 @@ def main():
                             args.poll_seconds, args.idle_timeout,
                             args.crash_after_claim, args.work_delay,
                             args.batch_size, args.crash_after_compute,
-                            args.heartbeat_interval, adaptive=args.adaptive, schedule=args.schedule)
+                            args.heartbeat_interval, adaptive=args.adaptive, schedule=args.schedule,
+                            max_task_attempts=args.max_task_attempts)
     print(json.dumps(output, indent=2))
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ExecutionError as error:
+        print(cli_error(error), file=sys.stderr)
+        sys.exit(79)
+    except (ValueError, OSError, sqlite3.Error) as error:
+        print(cli_error(error), file=sys.stderr)
+        sys.exit(2)
