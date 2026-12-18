@@ -1,6 +1,12 @@
 # Changelog
 
-## v0.6.0.dev0 (local review)
+## v0.7.0.dev0 (local review)
+
+- Add stable execution_id to serial and concurrent reports.
+- Add opt-in Store schema v1, transactionally recorded result events,
+  acknowledgments, integrity verification, migration backup and restore to a new path.
+
+## v0.6.0.dev0 (merged development baseline)
 
 - Introduce an installable salt_runtime package and two console commands.
 - Share operation dispatch, validation, output estimation and job identity.

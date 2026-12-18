@@ -20,7 +20,14 @@ The concurrent runner supports lease recovery and [v0.5.1 execution telemetry](d
 The [v0.5.4 balanced scheduler](docs/V0.5.4-SCHEDULING.md) is optional.
 FIFO remains the default.
 
-## v0.6 modular foundation (development)
+## v0.7 Store (local development)
+
+[Store](docs/STORE.md) adds opt-in versioned SQLite state, result events,
+outbox acknowledgments and verified snapshots. Opening a legacy database
+through Store explicitly upgrades it. Ordinary runner commands keep the
+legacy format on fresh databases.
+
+## v0.6 modular foundation
 
 The source checkout runs directly. Keep the legacy scripts, _salt_compat.py
 and src/ together. To use the runtime from other Python applications, see

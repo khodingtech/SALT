@@ -1,0 +1,78 @@
+# SALT Store v1 (v0.7 development)
+
+Store is a local SQLite API. Use a trusted database on a private filesystem.
+Stop all writers before migrating. A new path starts at schema version 1.
+For existing v0.6 files the constructor is an explicit migration request.
+
+```python
+from salt_runtime import orchestrate
+from salt_runtime.store import Store
+
+store = Store("retail-demo.db")
+print(store.migration_backup, store.verify())
+report = orchestrate("examples/hello.slt", store.path, workers=2)
+for event in store.events(execution_id=report["execution_id"], pending=True):
+    print(event["event_id"], event["item_index"])
+    # Acknowledge only after your application has durably handled the event.
+```
+
+## Delivery semantics
+
+- Execution IDs are serial: or concurrent: followed by the existing job hash.
+  They identify one logical workload per engine across restarts, not an
+  individual invocation or a unique database. Metadata changes the hash.
+- A committed serial insert or fenced transition to done records one
+  result_committed event per item in the same transaction. Existing results
+  are not backfilled. Claims, failed attempts and empty jobs emit no event.
+- Each event has a persistent random ID, item index, execution ID, local
+  sequence, kind, creation time and optional acknowledgment. No input or
+  result contents are copied. Page with after=last_seq and limit from 1 to
+  1,000. Sequence order follows local commits, not input order or wall time.
+- Use store.acknowledge(event_id) after durable consumption. It returns True
+  once and False on repeats. Unknown IDs raise KeyError. Pending reads do
+  not reserve events. Consumers must deduplicate deliveries by event ID.
+  Restart from the earliest pending event after interruption. This single
+  acknowledgment stream has no network transport or automatic dispatcher.
+
+## Storage operations
+
+Store checks schema definitions and PRAGMA user_version. It rejects unsupported
+versions and unexpected user objects. The first upgrade takes a reserved
+write lock, makes a verified backup using a separate reader and then applies
+additive DDL and the new version in one transaction. On failure stop and
+inspect the original and backup. SQLite exceptions, StoreError and OS failures
+are surfaced to the caller. Ordinary legacy runners do not initialize or
+validate Store schema. Use Store before starting them on managed state.
+
+```python
+snapshot = store.backup("snapshot-001.db")
+restored_path = Store.restore(snapshot, "restored-001.db")
+print(Store(restored_path).verify())
+```
+
+The snapshot and destination must be new names. Never restore over live
+state. Restore preserves schema version, including version zero until
+explicitly upgraded. Backup uses SQLite's backup API, verifies a staged file
+and publishes via a no-overwrite hard link. Destinations need hard-link
+support such as NTFS or ext4. Use private directories and leave space for
+a full copy plus journal and event growth. Do not mix old writers with Store.
+verify() checks SQLite integrity and expected schema, not the provenance
+or business accuracy of records. Acknowledged rows are retained. Restoring
+an old snapshot may repeat delivery or lose more recent results. Reconcile
+before reconnecting consumers. No scheduled backups or retention service.
+
+## Local measurement
+
+Run python benchmark_store.py --size 1000 --rounds 5 from the source checkout.
+Five alternating pairs per engine used fresh files, SHA-256, batches of 64
+and two workers for concurrent runs. Medians include Store setup when enabled.
+Backup and restore times are recorded separately. All 20 ordered outputs and
+ten restored outboxes passed on Linux Python 3.12.14.
+
+| Engine | Ordinary median | Store median | Ordinary DB bytes | Store DB bytes |
+|---|---:|---:|---:|---:|
+| Serial | 0.0417 s | 0.0439 s | 245760 | 585728 |
+| Concurrent | 0.1627 s | 0.1662 s | 385024 | 724992 |
+
+The storage increase includes the extra schema, events and indexes.
+These small runs do not establish performance on Windows or sustained use.

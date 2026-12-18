@@ -36,3 +36,12 @@ The two paths do not share completion records.
 
 See [failure behavior](docs/RELIABILITY-GUARANTEES.md) and
 [operating limits](docs/KNOWN-LIMITATIONS.md).
+
+## Store v1
+
+The core imports its original table definitions from store.schema.
+Explicit Store initialization installs two SQLite triggers, so a result
+and its outbox row participate in the same commit across processes.
+Store owns migration, ordered event reads, acknowledgments and snapshots.
+The trigger approach adds per-result writes, but keeps worker coordination
+and checkpoint logic unchanged. See [Store](docs/STORE.md).

@@ -26,7 +26,7 @@ memory. The 32-process ceiling is a safety limit, not a recommendation.
 Use two workers on modest hardware. SQLite serializes writes and long waits
 can outlast a lease. Calibration uses temporary local copies.
 
-This version provides no schema migrations, storage repair, distributed
+Store supports one opt-in migration from the legacy layout. There is no automatic storage repair, distributed
 coordinator, remote authentication, external side-effect recovery or durable
 dead-letter queue. It assumes trusted database contents. Detected malformed
 leases are reported, not silently reset. Timers cannot repair an incorrect

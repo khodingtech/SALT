@@ -38,3 +38,14 @@ integrations. Legacy names remain checkout-only to avoid installing a
 top-level salt module that could shadow other software. Restart workers
 before changing versions. For rollback use revision 3466661 in a separate
 directory with a verified database copy, following the backup steps above.
+
+## v0.6 to v0.7 Store
+
+Read [the Store guide](STORE.md) first. Stop all writers. Keep the legacy
+database and start with a separate SQLite backup. Opening that copy with
+Store upgrades its schema and leaves an additional verified pre-upgrade
+snapshot in the same directory. The new execution_id report field does
+not change task keys. For rollback restore the pre-upgrade snapshot into
+a new path, check integrity and reconcile all subsequent results and
+delivery acknowledgments before returning to v0.6 at 72d516c. The old
+snapshot cannot include changes made after migration.

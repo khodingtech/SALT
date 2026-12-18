@@ -1,7 +1,7 @@
 # SALT roadmap
 
 The founder reviews each milestone before publication or advancement.
-The v0.5.5 baseline was merged at 3466661. The v0.6 foundation is in local review.
+The v0.6 foundation merged at 72d516c. The first v0.7 Store increment is in local review.
 
 | Milestone | Qualification focus |
 |---|---|
