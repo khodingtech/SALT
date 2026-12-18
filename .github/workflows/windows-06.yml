@@ -40,8 +40,12 @@ jobs:
           suite = unittest.defaultTestLoader.discover("tests")
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           print(f"::notice::Tests {result.testsRun}, failures {len(result.failures)}, errors {len(result.errors)}, skipped {len(result.skipped)}")
+          for test, trace in result.errors + result.failures:
+              detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error title={test.id()}::{detail}")
           sys.exit(int(not result.wasSuccessful() or result.testsRun < 121 or bool(result.skipped)))
       - name: Adaptive execution and resume
+        if: "!cancelled()"
         shell: python
         run: |
           import json, subprocess, sys
@@ -53,12 +57,15 @@ jobs:
               assert r["telemetry"]["newly_completed"] == expected
               assert r["adaptive"] and r["schedule"] == "balanced" and r["workers"] == 1
       - name: Check out verified v0.5.5 baseline
+        if: "!cancelled()"
+        id: baseline
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: 346666181ba256652a16b4c2de674960dcfc1e2a
           path: baseline
           persist-credentials: false
       - name: Reliability benchmark
+        if: "!cancelled() && steps.baseline.outcome == 'success'"
         run: python benchmark_reliability.py --baseline baseline/salt_concurrent.py --rounds 5 --cases fixed adaptive crash large --output windows06.json
       - name: Record benchmark samples
         if: always() && hashFiles('windows06.json') != ''
