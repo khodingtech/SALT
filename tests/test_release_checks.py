@@ -99,7 +99,22 @@ salt.execute(sys.argv[1], sys.argv[2])
         self.assertEqual(output["newly_processed"], 1)
         self.assertEqual(output["results"], ["A", "B"])
 
+    def _remove_interrupted_db(self):
+        # A surviving worker commits before closing its SQLite connection.
+        # Windows disallows unlink during that short interval. Fail on leaks.
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                self.db.unlink(missing_ok=True)
+                return
+            except PermissionError as exc:
+                if getattr(exc, "winerror", None) != 32 or time.monotonic() >= deadline:
+                    raise
+                time.sleep(.05)
+
     def test_supervisor_interruption(self):
+        if sys.platform == "win32":
+            self.addCleanup(self._remove_interrupted_db)
         key, _ = concurrent.initialize(self.job, self.db)
         with subprocess.Popen([sys.executable, str(ROOT / "salt_concurrent.py"), "run",
                                str(self.job), "--db", str(self.db), "--workers", "1",
