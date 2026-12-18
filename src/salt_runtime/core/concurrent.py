@@ -1,4 +1,4 @@
-"""SALT v0.6.0.dev0: SQLite-backed, multi-process task claims and lease recovery.
+"""SALT v0.7.0.dev0: SQLite-backed, multi-process task claims and lease recovery.
 
 Only deterministic, side-effect-free operations are supported. Claims are leases,
 not a promise of exactly-once computation.
@@ -21,22 +21,8 @@ from ..errors import ExecutionError, cli_error
 from ..shield.validation import (MAX_ITEMS, MAX_WORKERS, OPERATIONS, duration,
                              integer, load_job, worker_limits)
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS tasks (
-    job TEXT NOT NULL,
-    idx INTEGER NOT NULL,
-    input TEXT NOT NULL,
-    operation TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'pending',
-    owner TEXT,
-    token TEXT,
-    lease_until REAL,
-    result TEXT,
-    attempts INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY(job, idx)
-);
-CREATE INDEX IF NOT EXISTS tasks_claimable ON tasks(job, status, lease_until);
-"""
+from ..store.schema import SCHEMA
+
 
 class WorkerConnection(sqlite3.Connection):
     """Measure successful write transaction acquisition on this connection."""
@@ -556,6 +542,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
         elapsed = time.perf_counter() - started
         if tuning is not None:
             report["worker_tuning"] = tuning
+        report["execution_id"] = "concurrent:" + job
         report["schedule"] = schedule
         report["telemetry"] = telemetry(before, report, elapsed, samples, len(processes))
         report.update({"elapsed_seconds": round(elapsed, 6),
@@ -574,7 +561,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                 p.communicate()
 
 def main():
-    parser = argparse.ArgumentParser(description="SALT v0.6.0.dev0 concurrent execution")
+    parser = argparse.ArgumentParser(description="SALT v0.7.0.dev0 concurrent execution")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
     run.add_argument("workload")

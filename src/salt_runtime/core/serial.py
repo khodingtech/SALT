@@ -8,6 +8,7 @@ import time
 import sys
 
 from ..shield.validation import OPERATIONS, load_job, integer, duration, MAX_ITEMS
+from ..store.schema import RESULTS
 from .operations import identity, resolve
 from ..errors import cli_error
 
@@ -29,7 +30,7 @@ def execute(path, database="salt.db", max_items=None, crash_after=None, batch_si
     ceiling = min(MAX_ITEMS, max(1, max_replay)) if adaptive else batch_size
     current_batch = min(batch_size, ceiling)
     with closing(sqlite3.connect(database)) as db:
-        db.execute("CREATE TABLE IF NOT EXISTS results (job TEXT, idx INTEGER, result TEXT, PRIMARY KEY(job, idx))")
+        db.execute(RESULTS)
         # Fetch completed indices once; do not recompute completed transforms.
         completed = {row[0] for row in db.execute("SELECT idx FROM results WHERE job=?", (fingerprint,))}
         pending = []
@@ -63,7 +64,8 @@ def execute(path, database="salt.db", max_items=None, crash_after=None, batch_si
             db.commit()
             checkpoints += 1
         rows = db.execute("SELECT idx, result FROM results WHERE job=? ORDER BY idx", (fingerprint,)).fetchall()
-    return {"completed": len(rows), "total": len(job["items"]),
+    return {"execution_id": "serial:" + fingerprint,
+            "completed": len(rows), "total": len(job["items"]),
             "newly_processed": newly_processed, "results": [row[1] for row in rows],
             "telemetry": {"elapsed_seconds": round(time.perf_counter() - started, 6),
                           "checkpoints": checkpoints, "adaptive": adaptive,
