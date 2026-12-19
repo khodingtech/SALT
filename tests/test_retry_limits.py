@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 import salt_concurrent as s
 from salt_errors import ExecutionError
@@ -20,6 +21,16 @@ class RetryTests(unittest.TestCase):
         self.job, _ = s.initialize(self.path, self.db)
         self.conn = s.connect(self.db)
         self.addCleanup(self.conn.close)
+
+    def test_exited_worker_pipes_closed_on_supervisor_error(self):
+        with patch.object(s.subprocess, "Popen") as spawn, \
+                patch.object(s, "stats", side_effect=RuntimeError("interrupted")):
+            worker = spawn.return_value
+            worker.poll.side_effect = [None, 0]
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                s.orchestrate(self.path, self.db, workers=1)
+            worker.kill.assert_not_called()
+            worker.communicate.assert_called_once_with()
 
     def test_competing_last_claim(self):
         barrier = threading.Barrier(4)

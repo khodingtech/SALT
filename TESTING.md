@@ -2,7 +2,7 @@
 
 ## v0.8 source and installed package on PowerShell
 
-Use the full Store checkout. Run the 169 source tests, build the wheel
+Use the full Store checkout. Run the 170 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 

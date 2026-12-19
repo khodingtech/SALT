@@ -560,6 +560,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
         for p in processes:
             if p.poll() is None:
                 p.kill()
+            if p not in reaped:
                 p.communicate()
 
 def main():
