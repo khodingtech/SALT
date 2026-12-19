@@ -11,12 +11,12 @@
 <div id="alert" role="alert" hidden></div>
 <div class="grid">
 <form id="launcher">
-<h2>Run configuration</h2>
-<label for="file">Workload</label><select id="file" required></select>
+<div class="line"><h2>Run configuration</h2><button type="button" class="push link" id="create">+ New</button></div>
+<div class="line field"><label for="file">Workload</label><button type="button" id="edit" class="push link" disabled>Edit copy</button></div><select id="file" required></select>
 <p id="hint"></p>
 <div class="pair"><div><label for="workers" id="workerLabel">Workers</label><input type="number" id="workers" min="1" max="8" value="2" required></div>
 <div><label for="batch">Batch size</label><input type="number" id="batch" min="1" max="100000" value="64" required></div></div>
-<button id="run" disabled>▶　Run workload</button>
+<div class="line actions"><button id="run" disabled>▶　Run workload</button><button id="bench" type="button" disabled>Benchmark</button></div>
 </form>
 <section class="monitor">
 <div class="line"><h2>Run monitor</h2><b id="status" class="push">Idle</b></div>
@@ -27,9 +27,28 @@
 <div class="line foot"><span id="note">Local execution · SQLite checkpoints</span><button class="push" id="stop" hidden>Stop run</button></div>
 </section></div>
 <section class="panel">
-<nav aria-label="Run details"><button data-view="results" aria-pressed="true">Results</button><button data-view="workers">Workers</button><button data-view="flow">Workflow</button><button data-view="log">Activity</button></nav>
+<nav aria-label="Run details"><button data-view="results" aria-pressed="true">Results</button><button data-view="workers">Workers</button><button data-view="flow">Workflow</button><button data-view="log">Activity</button><button data-view="history">History</button><button data-view="backups">Backups</button></nav>
 <div id="data"></div>
+<div class="tools" id="history" hidden>
+<div class="line"><h2>Run history</h2><select id="filter" class="push" aria-label="Filter history"><option value="">All runs</option><option value="runs">Workloads</option><option value="benchmarks">Benchmarks</option></select></div>
+<p>Most recent 100 attempts · Local time · Benchmark times in milliseconds</p>
+<div id="records"></div></div>
+<div class="tools" id="backups" hidden>
+<div class="line"><h2>Database backups</h2><button class="push" id="backup">Create backup</button></div>
+<p>Verified SQLite copies only. Restoring creates a sibling file and leaves the active database unchanged.</p>
+<p id="message" role="status"></p><div id="copies"></div></div>
 <div class="line pager" id="pages" hidden><span id="range"></span><button class="push" id="prev">Previous</button><button id="next">Next</button></div>
 </section>
 <footer>KHODING TECHNOLOGIES　 /　 SALT RUNTIME</footer>
-</main></body></html>
+</main>
+<dialog id="editor"><form id="save">
+<div class="line"><h2>Workload editor</h2><button class="push link" type="button" id="close">Close</button></div>
+<label for="filename">New filename</label>
+<input id="filename" required placeholder="labels.slt" autocomplete="off">
+<label for="source">Definition · JSON</label>
+<textarea id="source" spellcheck="false" required></textarea>
+<p>Use letters, digits, hyphens or underscores followed by .slt or .flow.json. Maximum 256 KiB. Existing files are preserved.</p>
+<p id="issue" role="alert"></p><button class="primary">Validate &amp; save</button></form></dialog>
+<dialog id="confirm"><form id="measure"><h2>Benchmark workload</h2>
+<p id="trialInfo"></p><p>Three timed runs in fresh temporary databases. Studio checks that outputs match and saves the median. Live checkpoints stay unchanged.</p>
+<div class="line actions"><button class="primary" id="startBench">Start benchmark</button><button type="button" id="dismiss">Cancel</button></div></form></dialog></body></html>

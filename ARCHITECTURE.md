@@ -70,3 +70,10 @@ hooks accept a stop event. Flow reports wave boundaries. Studio reads claim
 counts with a read-only SQLite connection. Committed progress lives in the
 existing database. No browser-supplied database paths, shell commands,
 runtime dependencies or schema changes are introduced.
+
+Studio keeps up to 100 run summaries in a separate JSON file, replaced
+atomically after each attempt. Workspace creates validated files without
+overwriting existing definitions and uses Store's verified SQLite copy
+operation for backups and new-path restores. Benchmarks use the same
+execution path three times with fresh temporary databases and compare
+ordered outputs. No runtime tables are added.

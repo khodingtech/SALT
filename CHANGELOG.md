@@ -1,7 +1,8 @@
 # Changelog
 
-## 1.1.0.dev0 (Studio preview)
+## 1.1.0.dev1 (Studio preview)
 
+- Add validated workload copies, persistent run summaries, isolated benchmarks and verified backup and restore controls.
 - Add loopback-only Studio, a Windows launcher, local job controls, worker reports, workflow progress and paged outputs.
 - Add optional supervisor and Flow stop signals. Existing API calls keep their prior defaults.
 

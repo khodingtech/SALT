@@ -28,7 +28,7 @@ function empty(message) {
   el("data").replaceChildren(box);
 }
 
-function table(columns, rows) {
+function table(columns, rows, target="data") {
   const t = document.createElement("table");
   const head = t.createTHead().insertRow();
   for (const title of columns) {
@@ -41,11 +41,16 @@ function table(columns, rows) {
     const row = body.insertRow();
     for (const value of cells) row.insertCell().textContent = value;
   }
-  el("data").replaceChildren(t);
+  el(target).replaceChildren(t);
+  return body;
 }
 
 function details(s) {
   el("pages").hidden = true;
+  el("history").hidden = tab !== "history";
+  el("backups").hidden = tab !== "backups";
+  el("data").hidden = ["history","backups"].includes(tab);
+  if (el("data").hidden) return;
   if (tab === "results") {
     if (!s.count) return empty(s.status === "completed" ? "No output items." : "Results appear here after a run completes.");
     table(["Output", "Index", "Value"], s.rows);
@@ -72,7 +77,7 @@ function config() {
   put("workerLabel", flow ? "Parallel steps" : "Workers");
   put("hint", !el("file").value ? "Add a .slt or .flow.json file to the selected folder." :
     flow ? "Flow · Run independent steps together" : "Concurrent · Up to 8 local workers");
-  put("run", "▶　" + (state?.name === el("file").value && ["failed","stopped"].includes(state?.status)
+  put("run", "▶　" + (!state?.benchmark && state?.name === el("file").value && ["failed","stopped"].includes(state?.status)
     ? "Resume" : "Run") + (flow ? " workflow" : " workload"));
 }
 
@@ -80,7 +85,9 @@ function render(s) {
   const changed = !state || state.status !== s.status || state.name !== s.name ||
     state.elapsed !== s.elapsed || state.rows[0]?.[1] !== s.rows[0]?.[1] ||
     state.rows[0]?.[0] !== s.rows[0]?.[0];
+  const refreshHistory = state?.status !== s.status;
   state = s;
+  if (refreshHistory && tab === "history") loadHistory();
   const files = JSON.stringify(s.library);
   if (files !== lastFiles) {
     const previous = el("file").value;
@@ -94,10 +101,13 @@ function render(s) {
   for (const id of ["file","batch","workers","run"]) el(id).disabled = busy || !s.library.length;
   el("stop").hidden = !busy;
   el("stop").disabled = s.status === "stopping";
+  el("bench").disabled = el("run").disabled;
+  el("edit").disabled = !s.library.length;
+  el("backup").disabled = busy;
   put("connection","Local · Connected");
   el("connection").className = "online";
   put("disk",(s.free/2**30).toFixed(1)+" GB free on workload drive");
-  put("db",s.database);
+  put("db",s.benchmark ? "Temporary" : s.database);
   put("status",s.status);
   put("name",s.name || "Ready to run");
   put("elapsed",s.elapsed == null ? "—" : s.elapsed.toFixed(2)+" s");
@@ -116,6 +126,13 @@ function render(s) {
     s.refresh_pending ? "Waiting for a database snapshot…" :
     s.new != null ? s.new+" new · "+s.replays+" total replay attempts" :
     s.count ? s.count+" output items" : "Local execution · SQLite checkpoints");
+  if (s.benchmark) {
+    put("metric","Benchmark trial");
+    put("claims",(s.trial || 0)+" of 3");
+    if (s.status === "completed") put("note","Median "+s.median_ms+" ms · Three fresh runs");
+    else if (busy) put("note","Benchmark · Isolated temporary databases");
+  }
+  if (s.history_error) put("note","Could not save history. Check local storage.");
   if (changed || busy) details(s);
 }
 
@@ -151,15 +168,110 @@ async function action(path, data) {
 el("file").onchange = config;
 el("launcher").onsubmit = event => {
   event.preventDefault();
-  action("/run",{name:el("file").value, workers:+el("workers").value, batch:+el("batch").value});
+  choose("results");
+  action("/run",options());
 };
 el("stop").onclick = () => action("/stop",{});
 for (const button of document.querySelectorAll("nav button")) button.onclick = () => {
   tab = button.dataset.view;
   for (const b of document.querySelectorAll("nav button")) b.setAttribute("aria-pressed",String(b===button));
   if (state) details(state);
+  if (tab === "history") loadHistory();
+  if (tab === "backups") loadBackups();
 };
 el("prev").onclick = () => {offset=Math.max(0,offset-20);revision++;refresh();};
 el("next").onclick = () => {offset+=20;revision++;refresh();};
 refresh();
 setInterval(()=>{if (!document.hidden) refresh();}, 1200);
+
+function options() {
+  return {name:el("file").value,workers:+el("workers").value,batch:+el("batch").value};
+}
+function choose(view) {
+  document.querySelector('[data-view="'+view+'"]').click();
+}
+
+async function editor(copy) {
+  warning("");
+  const name = el("file").value;
+  try {
+    const content = copy ? (await api("/edit",{name})).text :
+      JSON.stringify({version:1,operation:"uppercase",items:["Acornhoek","SALT"]},null,2);
+    el("filename").value = copy ? name.replace(/(\.flow\.json|\.slt)$/,"-copy$1") : "";
+    el("source").value = content;
+    put("issue","");
+    el("editor").showModal();
+  } catch(e) {warning(e.message);}
+}
+el("create").onclick = () => editor(false);
+el("edit").onclick = () => editor(true);
+el("close").onclick = () => el("editor").close();
+el("save").onsubmit = async event => {
+  event.preventDefault();
+  const name = el("filename").value.trim();
+  try {
+    await api("/save",{name,text:el("source").value});
+    el("editor").close();
+    revision++;
+    const view = await api("/view",{offset});
+    render(view);
+    el("file").value = name;
+    config();
+    choose("results");
+  } catch(e) {put("issue",e.message);}
+};
+
+let trial;
+el("bench").onclick = () => {
+  if (!el("launcher").reportValidity()) return;
+  trial = options();
+  put("trialInfo",trial.name+" · Parallelism "+trial.workers+" · Batch size "+trial.batch);
+  el("confirm").showModal();
+};
+el("dismiss").onclick = () => el("confirm").close();
+el("measure").onsubmit = event => {
+  event.preventDefault();
+  el("confirm").close();
+  choose("results");
+  action("/benchmark",trial);
+};
+
+async function loadHistory() {
+  try {
+    const entries = await api("/history",{});
+    const filter = el("filter").value;
+    const rows = entries.filter(r => !filter || !!r.benchmark === (filter === "benchmarks"));
+    if (!rows.length) return put("records","No matching attempts recorded.");
+    table(["Finished","File","Status","Workers × batch","Outputs","Time","Trial times"],rows.map(r=>[
+      new Date(r.time).toLocaleString(),r.name,r.error || r.status,
+      r.workers+" × "+r.batch,r.count,r.median_ms != null ? r.median_ms+" ms median" : r.elapsed.toFixed(2)+" s",
+      r.samples?.join(" / ") || "—"]),"records");
+  } catch(e) {warning(e.message);}
+}
+el("filter").onchange = loadHistory;
+
+async function loadBackups() {
+  try {
+    const names = await api("/backups",{});
+    if (!names.length) return put("copies","No snapshots yet.");
+    const body = table(["Snapshot · UTC","Recovery"],names.map(n=>[n,""]),"copies");
+    names.forEach((name,i)=>{
+      const button = document.createElement("button");
+      button.textContent = "Restore copy";
+      button.onclick = () => snapshot(name);
+      body.rows[i].cells[1].append(button);
+    });
+  } catch(e) {warning(e.message);}
+}
+
+async function snapshot(name) {
+  warning("");
+  put("message","Verifying database…");
+  try {
+    const result = await api(name ? "/restore" : "/backup",name ? {name} : {});
+    put("message",name ? "Restored beside the active database as "+result.name :
+      "Saved in "+state.database+".backups / "+result.name);
+    await loadBackups();
+  } catch(e) {put("message",e.message);}
+}
+el("backup").onclick = () => snapshot();

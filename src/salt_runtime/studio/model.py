@@ -2,12 +2,14 @@
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+from statistics import median
 import shutil
 import sqlite3
 from tempfile import TemporaryDirectory
 import threading
 import time
 
+from .workspace import EDITOR_BYTES, Workspace
 from ..core.concurrent import orchestrate
 from ..errors import ExecutionError, InvalidWorkload
 from ..flow import run
@@ -21,6 +23,7 @@ class Studio:
         if not self.folder.is_dir():
             raise ValueError("expected a workload directory")
         self.db = Path(database).resolve()
+        self.files = Workspace(self.folder, self.db)
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.thread = None
@@ -37,7 +40,26 @@ class Studio:
         self.log.insert(0, [datetime.now().strftime("%H:%M:%S"), message])
         del self.log[50:]
 
-    def start(self, name, workers=2, batch=64):
+    def edit(self, name):
+        if name not in self.library():
+            raise ValueError("unknown workload")
+        with (self.folder / name).open("rb") as stream:
+            raw = stream.read(EDITOR_BYTES+1)
+        if len(raw) > EDITOR_BYTES:
+            raise ValueError("editor limit")
+        return raw.decode("utf-8")
+
+    def snapshot(self, source=None):
+        with self.lock:
+            if self.current["status"] in ("running", "stopping"):
+                raise ValueError("busy")
+            name = self.files.snapshot(source)
+            self.record(("Restored " if source else "Created backup ") + name)
+            return name
+
+    def start(self, name, workers=2, batch=64, *, benchmark=False):
+        if type(benchmark) is not bool:
+            raise ValueError("invalid mode")
         integer("workers", workers, high=8)
         integer("batch", batch, high=100000)
         with self.lock:
@@ -53,9 +75,9 @@ class Studio:
             self.stop.clear()
             self.outputs = {}
             self.current = dict(status="running", name=name, start=time.monotonic(),
-                                workers=workers, batch=batch)
-            self.record("Started " + name)
-            self.thread = threading.Thread(target=self._execute, args=(name, raw, workers, batch))
+                                workers=workers, batch=batch, benchmark=benchmark)
+            self.record(("Benchmarking " if benchmark else "Started ") + name)
+            self.thread = threading.Thread(target=self._execute, args=(name, raw, workers, batch, benchmark))
             self.thread.start()
 
     def cancel(self):
@@ -69,7 +91,23 @@ class Studio:
         with self.lock:
             self.current.update(active=list(wave), finished=list(reports))
 
-    def _execute(self, name, raw, workers, batch):
+    def _trial(self, path, database, info, workers, batch):
+        final = {}
+        if info["kind"] == "flow":
+            report = run(path, database, parallel=workers, batch_size=batch,
+                         _cancel=self.stop, _progress=self._progress)
+            outputs = report["outputs"]
+            final.update(finished=list(report["steps"]), steps=report["steps"])
+        else:
+            report = orchestrate(path, database, workers=workers, batch_size=batch,
+                                 heartbeat_interval=7.5, _cancel=self.stop)
+            outputs = {"Results": report["results"]}
+            final.update(replays=report["replay_attempts"],
+                         stats=report["telemetry"]["workers"],
+                         new=report["telemetry"]["newly_completed"])
+        return outputs, final
+
+    def _execute(self, name, raw, workers, batch, benchmark):
         final = {}
         outputs = {}
         try:
@@ -79,18 +117,23 @@ class Studio:
                 info = validate(path, workflow=name.endswith(".flow.json"))
                 with self.lock:
                     self.current.update(info)
-                if info["kind"] == "flow":
-                    report = run(path, self.db, parallel=workers, batch_size=batch,
-                                 _cancel=self.stop, _progress=self._progress)
-                    outputs = report["outputs"]
-                    final.update(finished=list(report["steps"]), steps=report["steps"])
-                else:
-                    report = orchestrate(path, self.db, workers=workers, batch_size=batch,
-                                         heartbeat_interval=7.5, _cancel=self.stop)
-                    outputs = {"Results": report["results"]}
-                    final.update(replays=report["replay_attempts"],
-                                 stats=report["telemetry"]["workers"],
-                                 new=report["telemetry"]["newly_completed"])
+                samples = []
+                for trial in range(3 if benchmark else 1):
+                    if self.stop.is_set():
+                        raise ExecutionError("cancelled", "stop requested")
+                    database = Path(tmp) / f"trial-{trial}.db" if benchmark else self.db
+                    if benchmark:
+                        with self.lock:
+                            self.current.update(trial=trial+1, samples=samples.copy(), finished=[])
+                    started = time.perf_counter()
+                    values, final = self._trial(path, database, info, workers, batch)
+                    if benchmark:
+                        samples.append(round((time.perf_counter()-started)*1000, 3))
+                        if trial and values != outputs:
+                            raise ExecutionError("result_mismatch", "benchmark outputs differ")
+                    outputs = values
+                if benchmark:
+                    final.update(samples=samples, median_ms=median(samples))
             status = "completed"
         except ExecutionError as exc:
             status = "stopped" if exc.code == "cancelled" else "failed"
@@ -101,9 +144,14 @@ class Studio:
                               else "storage_error" if isinstance(exc, (sqlite3.Error, OSError))
                               else "execution_error")
         with self.lock:
-            self.outputs = outputs
+            self.outputs = outputs if status == "completed" else {}
             self.current.update(final, active=[], status=status,
                                 elapsed=time.monotonic()-self.current["start"])
+            try:
+                self.files.remember(self.current, sum(map(len, self.outputs.values())))
+            except (OSError, ValueError, RecursionError):
+                self.current["history_error"] = True
+                self.record("History unavailable")
             self.record(name + " · " + status + " " + final.get("error", ""))
 
     def view(self, offset=0):
@@ -124,7 +172,7 @@ class Studio:
             if len(page) == 20:
                 break
         state["rows"] = page
-        if "job_id" in state and self.db.is_file():
+        if "job_id" in state and not state["benchmark"] and self.db.is_file():
             try:
                 with closing(sqlite3.connect(self.db.as_uri()+"?mode=ro", uri=True,
                                              timeout=.2)) as db:

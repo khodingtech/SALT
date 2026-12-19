@@ -6,7 +6,7 @@
 
 On Windows, double-click **Start-Studio.cmd** in this checkout. On Linux run `python3 salt_studio.py --folder examples --open`. See [Studio](docs/STUDIO.md) for local access, monitoring and recovery.
 
-![Studio showing a completed local job](docs/studio-desktop.png)
+![Studio showing measured benchmark history](docs/studio-history.png)
 
 ## SALT Runtime 1.0.0
 

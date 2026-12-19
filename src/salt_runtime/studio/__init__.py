@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import secrets
 
+import sqlite3
+from ..store import StoreError
 from .model import Studio
 from ..errors import InvalidWorkload
 
@@ -50,22 +52,44 @@ class Handler(BaseHTTPRequestHandler):
         model = self.server.model
         try:
             size = int(self.headers.get("Content-Length", "-1"))
-            if not 0 <= size <= 4096:
+            if not 0 <= size <= (1600000 if self.path == "/save" else 4096):
                 raise ValueError
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
                 raise ValueError
             if self.path == "/view":
                 return self.send(200, model.view(data.get("offset", 0)))
-            if self.path == "/run":
-                model.start(data["name"], data["workers"], data["batch"])
+            if self.path == "/edit":
+                return self.send(200, {"text": model.edit(data["name"])})
+            if self.path == "/save":
+                model.files.save(data["name"], data["text"])
+                return self.send(201, {})
+            if self.path == "/history":
+                return self.send(200, model.files.recent())
+            if self.path == "/backups":
+                return self.send(200, model.files.backups())
+            if self.path == "/backup":
+                return self.send(201, {"name": model.snapshot()})
+            if self.path == "/restore":
+                if not isinstance(data["name"], str):
+                    raise ValueError
+                return self.send(201, {"name": model.snapshot(data["name"])})
+            if self.path in ("/run", "/benchmark"):
+                model.start(data["name"], data["workers"], data["batch"],
+                            benchmark=self.path == "/benchmark")
             elif self.path == "/stop":
                 model.cancel()
             else:
                 return self.send(404, {})
             self.send(202, {})
-        except InvalidWorkload:
-            self.send(400, {"error": "Workload exceeds the file size limit."})
+        except InvalidWorkload as exc:
+            self.send(400, {"error": str(exc)})
+        except FileExistsError:
+            self.send(409, {"error": "Name already exists. Choose a new filename."})
+        except FileNotFoundError:
+            self.send(404, {"error": "File unavailable. Run a workload before creating a backup."})
+        except (StoreError, sqlite3.Error):
+            self.send(409, {"error": "Database verification failed. No copy created."})
         except (KeyError, TypeError, ValueError, RecursionError):
             self.send(400, {"error": "Check the selected file, running job and settings."})
         except OSError:

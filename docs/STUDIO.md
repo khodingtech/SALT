@@ -44,8 +44,51 @@ in the terminal to shut down. Closing a browser tab leaves the server running.
 Studio lists .slt and .flow.json files directly inside the selected directory.
 It runs one job at a time with 1–8 workers or parallel steps. File contents
 are copied at launch. A changed definition can start a different job.
-The preview has no file editor, arbitrary task retry, benchmark manager or
-backup controls. Use the existing Store API for verified snapshots.
 See [local access precautions](../SECURITY.md).
 
 [Desktop screenshot](studio-desktop.png) · [Narrow-screen workflow](studio-mobile.png)
+
+## Create a workload
+
+Choose **+ New** for a starter definition or **Edit copy** for an existing
+file. Save with a new name such as labels.slt or digest.flow.json. Use letters,
+digits, hyphens or underscores before the extension. Studio validates the JSON
+and workload or dependency graph before creating the file. It never replaces
+an existing definition. The editor accepts up to 256 KiB. Use an external
+editor for larger workloads. The selected folder must be writable on a
+filesystem supporting hard links.
+
+## Compare runs
+
+**Benchmark** runs the selection three times with the chosen settings.
+Each trial uses its own empty temporary SQLite database. Timings include
+execution, worker startup and database creation. They exclude the initial
+file snapshot and comparison between trials. All three ordered outputs
+must match. The monitor shows the trial number, then the median time.
+The live database is never used for benchmark results. A stopped benchmark
+starts over on the next benchmark request.
+
+**History** shows the latest 100 finished, failed or stopped attempts.
+Filter by workload or benchmark to inspect settings, output counts and
+individual trial times. Summaries live beside the database in
+`<database>.studio.json`. They omit input and result values. Activity and
+result pages remain session-only. Abrupt process termination may leave no
+summary for the interrupted run. Use one Studio instance per database.
+
+## Back up and restore
+
+Stop other writers and wait until Studio is idle. **Backups → Create backup**
+makes a verified SQLite copy under `<database>.backups`. The UTC filenames
+include a random suffix. **Restore copy** checks a selected snapshot and
+writes a new restored-*.db beside the original. The active database stays
+unchanged. Backups exclude workload files and Studio history. Keep the
+unchanged definitions and separately protect copies off the original drive.
+
+To use a restored file, stop Studio, then run this in PowerShell from the
+checkout, substituting the filename Studio displayed.
+
+```powershell
+python salt_studio.py --folder examples --db ".\restored-YYYYMMDD-HHMMSS-xxxxxxxxxxxx.db" --open
+```
+
+[Run history](studio-history.png) · [Editor](studio-editor.png)

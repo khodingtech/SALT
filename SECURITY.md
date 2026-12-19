@@ -32,3 +32,9 @@ browser extensions and anyone with the session link may see sensitive data.
 Studio snapshots selected files in a temporary directory during execution.
 Keep the folder, temporary storage and database private. Avoid links,
 untrusted writers and simultaneous supervisors on the same database.
+
+Reserve the database suffixes .studio.json and .backups for Studio. Protect
+history metadata, snapshots and editor files with the same local permissions
+as the database. The editor creates validated copies in the trusted workload
+folder. The restore endpoint accepts only managed snapshots and creates a
+fresh database. Benchmark temporary files can contain workload data.
