@@ -1,8 +1,8 @@
 # SALT testing
 
-## v0.8 source and installed package on PowerShell
+## v0.9 source and installed package on PowerShell
 
-Use the full Store checkout. Run the 170 source tests, build the wheel
+Use the full SDK checkout. Run the 182 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 
@@ -11,8 +11,9 @@ python -B -m unittest discover -s tests -v
 python benchmark_store.py --size 1000 --rounds 5
 python -m pip wheel . --no-index --no-deps --no-build-isolation -w dist
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==0.8.0.dev0
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==0.9.0.dev0
 .\.venv\Scripts\python.exe -I tools/check_install.py
+.\.venv\Scripts\python.exe -I tools/check_sdk_install.py
 ```
 
 Use a new environment for each build of the same development version.

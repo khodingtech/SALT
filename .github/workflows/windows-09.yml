@@ -1,0 +1,62 @@
+name: SALT v0.9 SDK Windows qualification
+on:
+  push:
+    branches: [sdk/v0.9]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'khodingtech/SALT' && github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "${{ matrix.python }}"
+      - name: Runtime and SQLite versions
+        run: python -c "import sys, platform, sqlite3; print(sys.version, platform.platform(), sqlite3.sqlite_version)"
+      - name: Build wheel
+        run: python -m pip wheel . --no-deps --wheel-dir dist
+      - name: Install offline and verify isolated package
+        shell: python
+        run: |
+          import pathlib, subprocess, sys
+          env = pathlib.Path(".venv")
+          subprocess.run([sys.executable, "-m", "venv", str(env)], check=True)
+          python = str(env / "Scripts" / "python.exe")
+          wheel, = pathlib.Path("dist").glob("*.whl")
+          subprocess.run([python, "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)], check=True)
+          subprocess.run([python, "-I", "tools/check_install.py"], check=True)
+          subprocess.run([python, "-I", "tools/check_sdk_install.py"], check=True)
+      - name: Regression tests
+        shell: python
+        run: |
+          import os, sys, unittest
+          sys.path.insert(0, os.getcwd())
+          suite = unittest.defaultTestLoader.discover("tests")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          print(f"::notice::Tests {result.testsRun}, failures {len(result.failures)}, errors {len(result.errors)}, skipped {len(result.skipped)}")
+          for test, trace in result.errors + result.failures:
+              detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error title={test.id()}::{detail}")
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 182 or bool(result.skipped)))
+      - name: Run and resume installed Flow pipeline
+        shell: python
+        run: |
+          import json, subprocess
+          for expected in (6, 0):
+              result = json.loads(subprocess.check_output([
+                  r".venv\Scripts\salt-flow.exe", "run", "examples/hello.flow.json",
+                  "--db", "flow.db", "--parallel", "2"]))
+              assert sum(s["newly_processed"] for s in result["steps"].values()) == expected
+              assert len(result["outputs"]["digest"]) == 3
+          print("::notice::Installed Flow completed six items and reused all six checkpoints")

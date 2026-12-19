@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.0.dev0 (candidate)
+
+- Add Python Client, local validation, a versioned JSON CLI, two example applications and isolated wheel compatibility checks.
+
 ## v0.8.0.dev0 (candidate)
 
 - Add local Flow pipelines with dependency validation, bounded parallel steps and durable item checkpoints.

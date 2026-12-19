@@ -2,6 +2,10 @@
 
 **SALT** is an experimental, offline-first software runtime developed under Khoding Technologies.
 
+## Python SDK
+
+[Use the SDK](docs/SDK.md) for local applications. Try `python salt_sdk.py validate examples/hello.slt` without opening a database.
+
 ## SALT Flow preview
 
 Run [the example pipeline](examples/hello.flow.json) with `python salt_flow.py run examples/hello.flow.json --db flow.db --parallel 2`. Repeat the command to resume. See [Flow](docs/FLOW.md) for checkpoint and dependency rules.
