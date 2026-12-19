@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SALT Studio</title><link rel="stylesheet" href="/studio.css"><script defer src="/studio.js"></script></head>
+<body>
+<header><div class="wrap line">
+<svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path fill="#78eac9" d="M20 1 39 11 20 21 1 11Z"/><path d="m2 20 18 10 18-10M2 29l18 10 18-10" stroke="#78eac9" stroke-width="3" fill="none"/></svg>
+<strong>SALT <span>Studio</span></strong><small>1.1</small>
+<span class="push" id="connection">Connecting</span></div></header>
+<main class="wrap">
+<div class="line title"><h1>Execution workspace</h1><span id="disk" class="push"></span></div>
+<div id="alert" role="alert" hidden></div>
+<div class="grid">
+<form id="launcher">
+<h2>Run configuration</h2>
+<label for="file">Workload</label><select id="file" required></select>
+<p id="hint"></p>
+<div class="pair"><div><label for="workers" id="workerLabel">Workers</label><input type="number" id="workers" min="1" max="8" value="2" required></div>
+<div><label for="batch">Batch size</label><input type="number" id="batch" min="1" max="100000" value="64" required></div></div>
+<button id="run" disabled>▶　Run workload</button>
+</form>
+<section class="monitor">
+<div class="line"><h2>Run monitor</h2><b id="status" class="push">Idle</b></div>
+<div class="line body">
+<svg class="ring" viewBox="0 0 160 160" role="img" aria-label="Progress"><circle cx="80" cy="80" r="68"/><circle id="arc" cx="80" cy="80" r="68" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 80 80)"/><text id="percent" x="80" y="85">—</text><text class="unit" x="80" y="107">PROGRESS</text></svg>
+<div class="details"><h3 id="name">Ready to run</h3><p id="summary">Choose a workload to begin.</p>
+<dl><dt>Elapsed</dt><dd id="elapsed">—</dd><dt id="metric">Claimed tasks</dt><dd id="claims">—</dd><dt>Database</dt><dd id="db">—</dd></dl></div></div>
+<div class="line foot"><span id="note">Local execution · SQLite checkpoints</span><button class="push" id="stop" hidden>Stop run</button></div>
+</section></div>
+<section class="panel">
+<nav aria-label="Run details"><button data-view="results" aria-pressed="true">Results</button><button data-view="workers">Workers</button><button data-view="flow">Workflow</button><button data-view="log">Activity</button></nav>
+<div id="data"></div>
+<div class="line pager" id="pages" hidden><span id="range"></span><button class="push" id="prev">Previous</button><button id="next">Next</button></div>
+</section>
+<footer>KHODING TECHNOLOGIES　 /　 SALT RUNTIME</footer>
+</main></body></html>

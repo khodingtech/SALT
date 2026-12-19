@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0.dev0 (Studio preview)
+
+- Add loopback-only Studio, a Windows launcher, local job controls, worker reports, workflow progress and paged outputs.
+- Add optional supervisor and Flow stop signals. Existing API calls keep their prior defaults.
+
 ## 1.0.0
 
 - First stable local runtime with serial and concurrent execution, Store, Flow and Python SDK v1.

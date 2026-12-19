@@ -55,7 +55,7 @@ def _plan(doc):
     return waves
 
 
-def run(path, database="flow.db", *, parallel=1, batch_size=1):
+def run(path, database="flow.db", *, parallel=1, batch_size=1, _cancel=None, _progress=None):
     """Run or resume a workflow. Independent steps share a bounded thread pool."""
     integer("parallel", parallel, high=8)
     integer("batch_size", batch_size, high=MAX_ITEMS)
@@ -66,6 +66,8 @@ def run(path, database="flow.db", *, parallel=1, batch_size=1):
     remaining = OUTPUT_BYTES
     with ThreadPoolExecutor(max_workers=parallel) as pool:
         for wave in waves:
+            if _cancel is not None and _cancel.is_set():
+                raise ExecutionError("cancelled", "workflow stopped")
             jobs = {}
             for name in wave:
                 step = doc["steps"][name]
@@ -79,7 +81,10 @@ def run(path, database="flow.db", *, parallel=1, batch_size=1):
                 remaining -= sum(size(item) for item in items)
                 if remaining < 0:
                     raise InvalidWorkload("workflow exceeds aggregate output limit")
-            pending = {name: pool.submit(_execute_job, job, database, batch_size=batch_size)
+            if _progress:
+                _progress(wave, reports)
+            pending = {name: pool.submit(_execute_job, job, database, batch_size=batch_size,
+                                         _cancel=_cancel)
                        for name, job in jobs.items()}
             for name, future in pending.items():
                 report = future.result()

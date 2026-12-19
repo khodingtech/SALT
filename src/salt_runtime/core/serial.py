@@ -28,7 +28,7 @@ def execute(path, database="salt.db", max_items=None, crash_after=None, batch_si
 
 
 def _execute_job(job, database, max_items=None, crash_after=None, batch_size=1,
-                 adaptive=False, max_replay=99, target_checkpoint_ms=100):
+                 adaptive=False, max_replay=99, target_checkpoint_ms=100, *, _cancel=None):
     """Run a validated job with already checked execution limits."""
     fingerprint = identity(job)
     transform = resolve(job["operation"]).apply
@@ -53,6 +53,8 @@ def _execute_job(job, database, max_items=None, crash_after=None, batch_size=1,
         pending = []
         newly_processed = 0
         for index, item in enumerate(() if complete else job["items"]):
+            if _cancel is not None and _cancel.is_set():
+                raise ExecutionError("cancelled", "step stopped")
             if index in completed:
                 continue
             if max_items is not None and newly_processed >= max_items:

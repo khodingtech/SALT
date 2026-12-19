@@ -11,7 +11,7 @@ SALT 1.0.0 covers the local runtime, Store, Flow and Python SDK. Later milestone
 | v0.8 Flow | Versioned dependency graphs, checkpoints and recovery |
 | v0.9 SDK | Python integration, stable CLI, local API |
 | v1.0 | Stable runtime after release qualification |
-| v1.1 Studio | Local UI backed by live data |
+| v1.1 Studio | Local browser preview with live data, cancellation and resume |
 | v1.2 Compute | Calibration reuse, resource budgets and measured scheduling |
 | v1.3 Sync | Coordinator, deduplication and explicit conflict handling |
 | v1.4 Mesh | Authenticated and explicitly paired LAN devices |

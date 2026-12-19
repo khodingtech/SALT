@@ -59,3 +59,14 @@ Concurrent initialization compares stored inputs and operations to the submitted
 job under its admission lock. It also checks indices, attempt counts and result
 types. This adds work proportional to saved state. It cannot detect a plausible
 but incorrect text result. See [qualification](docs/RELEASE-RC1.md).
+
+## Studio preview
+
+The standard-library loopback server serves bundled HTML, CSS and JavaScript.
+One Studio instance owns a single background execution and a short in-memory
+activity history. It snapshots a selected local file, validates through the
+SDK and delegates to the existing concurrent supervisor or Flow. Runtime
+hooks accept a stop event. Flow reports wave boundaries. Studio reads claim
+counts with a read-only SQLite connection. Committed progress lives in the
+existing database. No browser-supplied database paths, shell commands,
+runtime dependencies or schema changes are introduced.

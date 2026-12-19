@@ -13,9 +13,22 @@ Protect stdout, logs, backups and temporary calibration databases accordingly.
 Failures omit result records. Avoid logging raw exceptions from external libraries.
 
 Keep fault injection switches out of production launch commands. They terminate
-processes deliberately. SALT currently has no network listener, remote worker
+processes deliberately. SALT has no remote worker
 authentication, encryption at rest or built-in secret store.
 
 Report security concerns privately to Khoding Technologies. Include the
 revision, Python and SQLite versions and a synthetic reproducer. Do not publish
 customer records, state files, tokens or personal data in an issue.
+
+## Optional Studio listener
+
+Only launching Studio starts its loopback HTTP server. Use it on a trusted,
+single-user computer. Keep the printed URL private. Its random token is in
+the URL fragment and tab session storage. Studio checks the exact loopback
+Host, Origin and bearer token on API calls. Static assets contain no job data.
+Do not expose Studio through port forwarding, a shared proxy or a public
+preview. Close the server when done. Local users with process access,
+browser extensions and anyone with the session link may see sensitive data.
+Studio snapshots selected files in a temporary directory during execution.
+Keep the folder, temporary storage and database private. Avoid links,
+untrusted writers and simultaneous supervisors on the same database.

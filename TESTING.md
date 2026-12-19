@@ -1,8 +1,8 @@
 # SALT testing
 
-## v1.0.0 source and installed package on PowerShell
+## v1.1 Studio source and installed package on PowerShell
 
-Use the full SDK checkout. Run the 195 source tests, build the wheel
+Use the full SDK checkout. Run the 204 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 
@@ -11,9 +11,10 @@ python -B -m unittest discover -s tests -v
 python benchmark_store.py --size 1000 --rounds 5
 python -m pip wheel . --no-index --no-deps --no-build-isolation -w dist
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==1.0.0
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==1.1.0.dev0
 .\.venv\Scripts\python.exe -I tools/check_install.py
 .\.venv\Scripts\python.exe -I tools/check_sdk_install.py
+.\.venv\Scripts\python.exe -I tools/check_studio_install.py
 ```
 
 Use a new environment for each build of the same development version.
@@ -175,3 +176,12 @@ python -u benchmark_endurance.py --seconds 360 --size 1000
 Windows CI runs six paired trials and a 90-second recovery exercise per
 Python version. Use a local temporary directory with room for both databases
 and snapshots. See [RC2 review](docs/RELEASE-RC2.md) for limits.
+
+## Studio browser checks
+
+Follow [Studio](docs/STUDIO.md) with a fresh database. Test both sample
+files twice, inspect Workers and Workflow and verify the second run reuses
+completed work. For interruption testing select a large workload and a
+batch of one. Stop after progress begins, increase the batch size, then
+resume. Confirm ordered results, including the second page. The automated
+wheel check exercises HTTP assets, execution and resume without a browser.

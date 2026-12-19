@@ -433,7 +433,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                 poll_seconds=0.05, idle_timeout=60, work_delay=0, batch_size=None,
                 heartbeat_interval=None, max_restarts=2, max_task_attempts=8,
                 inject_first_worker_crash=False, adaptive=False, max_workers=4,
-                schedule="fifo"):
+                schedule="fifo", *, _cancel=None):
     """Supervise workers with bounded replacement and retry-loop detection.
 
     Existing API callers retain heartbeat=None; the CLI enables it by default.
@@ -514,6 +514,8 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
         for _ in range(workers if before[0] != total else 0):
             spawn()
         while True:
+            if _cancel is not None and _cancel.is_set():
+                raise ExecutionError("cancelled", "supervisor stopped")
             for p in list(live):
                 status = p.poll()
                 if status is None:
