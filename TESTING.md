@@ -2,7 +2,7 @@
 
 ## v1.2 data preview source and installed package on PowerShell
 
-Use the full SDK checkout. Run the 228 source tests, build the wheel
+Use the full SDK checkout. Run the 238 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 
@@ -12,7 +12,7 @@ python benchmark_data.py
 python benchmark_store.py --size 1000 --rounds 5
 python -m pip wheel . --no-index --no-deps --no-build-isolation -w dist
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==1.2.0.dev1
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==1.2.0.dev2
 .\.venv\Scripts\python.exe -I tools/check_install.py
 .\.venv\Scripts\python.exe -I tools/check_sdk_install.py
 .\.venv\Scripts\python.exe -I tools/check_studio_install.py

@@ -367,9 +367,39 @@ function charts(rows) {
   }
 }
 
-let projection, importRevision = 0;
+let projection, report, importRevision = 0;
+function reportPage(start) {
+  const {columns,records} = report;
+  const end = Math.min(start + 10, records.length);
+  table(columns,records.slice(start,end),"sample");
+  el("sample").scrollTop = 0;
+  put("reportRange",records.length ? (start+1)+"–"+end+" of "+records.length : "No rows");
+  el("reportPrev").disabled = start === 0;
+  el("reportNext").disabled = end === records.length;
+  el("reportPrev").onclick = () => reportPage(start-10);
+  el("reportNext").onclick = () => reportPage(end);
+}
+async function downloadReport(output) {
+  const current = report;
+  if (!current) return;
+  try {
+    const {source} = await api("/project",{...current.request,output});
+    if (report !== current) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([source],{type:output==="csv" ? "text/csv" : "application/json"}));
+    link.download = "salt-"+current.request.operation+"."+output;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  } catch(e) {if (report === current) put("selection",e.message);}
+}
+el("csvReport").onclick = () => downloadReport("csv");
+el("jsonReport").onclick = () => downloadReport("json");
+
 function clearProjection() {
-  projection = null;
+  projection = report = null;
+  el("reportActions").hidden = true;
+  el("review").hidden = false;
+  el("groupControl").hidden = true;
   el("review").disabled = true;
   el("sample").replaceChildren();
   put("selection","");
@@ -377,7 +407,7 @@ function clearProjection() {
 }
 el("importData").onclick = () => {
   el("projection").reset();
-  for (const id of ["column","where"]) el(id).replaceChildren();
+  for (const id of ["column","where","groupBy"]) el(id).replaceChildren();
   el("equals").disabled = true;
   clearProjection();
   el("importer").showModal();
@@ -389,9 +419,14 @@ async function previewImport(reset) {
   const revision = clearProjection();
   const file = el("dataset").files[0];
   if (reset) {
-    for (const id of ["column","where"]) el(id).replaceChildren();
+    for (const id of ["column","where","groupBy"]) el(id).replaceChildren();
     el("equals").value = "";
+    el("operation").value = "uppercase";
   }
+  const operation = el("operation").value;
+  const grouped = ["summary","count"].includes(operation);
+  el("groupControl").hidden = !grouped;
+  el("review").hidden = !["uppercase","sha256"].includes(operation);
   const where = el("where").value;
   el("equals").disabled = !where;
   if (!file) return;
@@ -405,13 +440,22 @@ async function previewImport(reset) {
       reader.readAsDataURL(file);
     });
     if (revision !== importRevision) return;
-    const result = await api("/project",{kind:file.name.split(".").pop().toLowerCase(),
-      content, operation:el("operation").value, column:el("column").value || null,
-      where:where || null, equals:where ? el("equals").value : null});
+    const request = {kind:file.name.split(".").pop().toLowerCase(),
+      content, operation, group_by:grouped ? el("groupBy").value || null : null, column:el("column").value || null,
+      where:where || null, equals:where ? el("equals").value : null};
+    const result = await api("/project",request);
     if (revision !== importRevision) return;
     if (!el("column").options.length) {
       el("column").replaceChildren(...result.fields.map(n=>new Option(n,n)));
+      el("groupBy").replaceChildren(new Option("All selected rows",""),...result.fields.map(n=>new Option(n,n)));
       el("where").replaceChildren(new Option("All rows",""),...result.fields.map(n=>new Option(n,n)));
+    }
+    if (result.records) {
+      report = {...result,request};
+      put("selection",result.selected+" of "+result.rows+" rows selected · Download includes all report rows");
+      el("reportActions").hidden = false;
+      reportPage(0);
+      return;
     }
     put("selection",result.selected+" of "+result.rows+" rows selected · First 10 inputs");
     const items = JSON.parse(result.source).items;
@@ -423,7 +467,7 @@ async function previewImport(reset) {
   }
 }
 el("dataset").onchange = () => previewImport(true);
-for (const id of ["column","operation","where","equals"]) {
+for (const id of ["column","operation","groupBy","where","equals"]) {
   el(id).oninput = () => previewImport(false);
 }
 el("projection").onsubmit = event => {

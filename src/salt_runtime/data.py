@@ -1,4 +1,4 @@
-"""Project a bounded UTF-8 dataset into an ordinary version 1 workload."""
+"""Create a v1 workload or a CSV or JSON analytics report."""
 import argparse
 import csv
 import io
@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from .analytics import REPORTS, calculate, serialize
 from .errors import InvalidWorkload
 from .shield.validation import FILE_BYTES, MAX_ITEMS, OPERATIONS, validate_job, _object, _structure
 
@@ -41,7 +42,7 @@ def _records(text, kind):
     return fields, values()
 
 
-def project(raw, kind, column=None, operation="uppercase", where=None, equals=None):
+def _select(raw, kind, column, where, equals, group_by):
     """Validate the entire input before returning a projection, even for filtered rows."""
     if len(raw) > FILE_BYTES:
         raise InvalidWorkload("Dataset exceeds 16 MiB.")
@@ -58,6 +59,10 @@ def project(raw, kind, column=None, operation="uppercase", where=None, equals=No
             raise InvalidWorkload("Provide both filter column and exact value.")
         index = fields.index(column)
         match = fields.index(where) if where is not None else None
+        if group_by is not None and group_by not in fields:
+            raise InvalidWorkload("Unknown group column.")
+        group = fields.index(group_by) if group_by is not None else None
+        groups = [] if group is not None else None
         items = []
         count = 0
         for key in fields:
@@ -73,32 +78,50 @@ def project(raw, kind, column=None, operation="uppercase", where=None, equals=No
                 value.encode()
             if match is None or row[match] == equals:
                 items.append(row[index])
-        job = validate_job(dict(version=1, operation=operation, items=items))
-        source = json.dumps(job, ensure_ascii=False, separators=(",", ":"))
-        if len(source.encode()) > FILE_BYTES:
-            raise InvalidWorkload("Generated workload exceeds 16 MiB.")
-        return dict(fields=fields, rows=count, selected=len(items), source=source)
+                if groups is not None:
+                    groups.append(row[group])
+        return fields, count, items, groups
     except InvalidWorkload:
         raise
     except (ValueError, csv.Error, RecursionError):
         raise InvalidWorkload("Invalid UTF-8, CSV or JSON data.") from None
 
 
+def project(raw, kind, column=None, operation="uppercase", where=None, equals=None,
+            *, group_by=None, output=None):
+    fields, count, items, groups = _select(raw, kind, column, where, equals, group_by)
+    result = dict(fields=fields, rows=count, selected=len(items))
+    if operation in REPORTS:
+        columns, rows = calculate(items, groups, operation)
+        if output is None:
+            return dict(result, columns=columns, records=rows)
+        source = serialize(columns, rows, operation, output)
+    else:
+        if group_by is not None or output not in (None, "slt"):
+            raise InvalidWorkload("Workload operations require .slt output without grouping.")
+        job = validate_job(dict(version=1, operation=operation, items=items))
+        source = json.dumps(job, ensure_ascii=False, separators=(",", ":"))
+    if len(source.encode()) > FILE_BYTES:
+        raise InvalidWorkload("Generated file exceeds 16 MiB.")
+    return dict(result, source=source)
+
+
 def cli():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset", type=Path)
     parser.add_argument("--column", required=True)
-    parser.add_argument("--operation", choices=sorted(OPERATIONS), required=True)
+    parser.add_argument("--operation", choices=sorted(OPERATIONS)+list(REPORTS), required=True)
+    parser.add_argument("--group-by")
     parser.add_argument("--where")
     parser.add_argument("--equals")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
-    if args.out.suffix != ".slt":
-        parser.error("Choose a new .slt output file.")
+
     try:
         with args.dataset.open("rb") as stream:
             result = project(stream.read(FILE_BYTES+1), args.dataset.suffix.lower()[1:],
-                             args.column, args.operation, args.where, args.equals)
+                             args.column, args.operation, args.where, args.equals,
+                             group_by=args.group_by, output=args.out.suffix.lower()[1:])
         with TemporaryDirectory(dir=args.out.parent) as folder:
             draft = Path(folder) / "workload"
             draft.write_bytes(result.pop("source").encode())

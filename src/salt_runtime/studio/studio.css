@@ -78,3 +78,8 @@ meter{width:92px}
 #sample td,#sample th{padding:8px 12px}
 #projection .pair>div{min-width:0}
 @media(max-width:460px){#launcher h2{font-size:15px}#launcher .line{gap:6px}}
+#reportActions .pager{justify-content:space-between;padding:0 0 16px}
+#reportActions button{font-size:13px;padding:8px}
+#reportActions .line{gap:6px}
+#reportRange{font-size:12px;text-align:center}
+#sample td{white-space:pre-wrap;overflow-wrap:anywhere;min-width:64px}

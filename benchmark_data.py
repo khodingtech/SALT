@@ -26,5 +26,22 @@ def benchmark():
                               median_ms=round(elapsed*1000, 2), rows_per_second=round(size/elapsed))))
 
 
+def benchmark_summary():
+    size = 100000
+    raw = ("group,units\n" + "".join(f"{i%100},{i%10}.25\n" for i in range(size))).encode()
+    samples = []
+    for _ in range(5):
+        start = time.perf_counter()
+        result = project(raw, "csv", "units", "summary", group_by="group", output="json")
+        samples.append(time.perf_counter()-start)
+        rows = json.loads(result["source"])
+        if len(rows) != 100 or any(row["sum"] != str((i%10)*1000+250)
+                                    or row["count"] != 1000 for i, row in enumerate(rows)):
+            raise RuntimeError("grouped totals mismatch")
+    print(json.dumps(dict(operation="summary", rows=size, groups=len(rows),
+                          median_ms=round(statistics.median(samples)*1000, 2))))
+
+
 if __name__ == "__main__":
     benchmark()
+    benchmark_summary()

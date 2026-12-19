@@ -66,6 +66,8 @@ def check():
                                 assert state["new"] == 0
                 preview = call("/project", dict(kind="csv", content="YQp4", operation="uppercase"))
                 assert json.loads(preview["source"])["items"] == ["x"]
+                report = call("/project", dict(kind="csv", content="YQo3", operation="summary", output="json"))
+                assert json.loads(report["source"])[0]["sum"] == "7"
                 text = call("/edit", {"name": "hello.slt"})["text"]
                 call("/save", {"name": "copy.slt", "text": text})
                 assert call("/edit", {"name": "copy.slt"})["text"] == text

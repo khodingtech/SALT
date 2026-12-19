@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0.dev2
+
+- Add grouped counts, decimal summaries, numeric and text transformations, paginated Studio reports and CSV or JSON downloads. See [analytics](docs/DATA.md#analytics-and-exports).
+
 ## 1.2.0.dev1
 
 - Add bounded CSV and JSON import, exact-match filtering and column selection through Studio and salt-data. See [Data import](docs/DATA.md).

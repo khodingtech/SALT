@@ -2,9 +2,9 @@
 
 **SALT** is an offline-first Python runtime from Khoding Technologies for resumable local jobs and workflows.
 
-## Data import preview (1.2.0.dev1)
+## Data and analytics preview (1.2.0.dev2)
 
-Use **Import** in Studio or run [salt-data](docs/DATA.md) to filter CSV and JSON records and save a column as a resumable workload. The stable release is [v1.1.0](https://github.com/khodingtech/SALT/releases/tag/v1.1.0).
+Use **Import** in Studio or run [salt-data](docs/DATA.md) to filter CSV and JSON records and save a column as a resumable workload. Calculate grouped totals or transform text and numbers, then download CSV or JSON reports. The stable release is [v1.1.0](https://github.com/khodingtech/SALT/releases/tag/v1.1.0).
 
 ## Studio 1.1.0
 

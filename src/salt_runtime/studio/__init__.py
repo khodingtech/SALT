@@ -70,7 +70,10 @@ class Handler(BaseHTTPRequestHandler):
                 if len(raw) > EDITOR_BYTES:
                     raise InvalidWorkload("Studio imports support up to 256 KiB.")
                 result = project(raw, data["kind"], data.get("column"), data["operation"],
-                                 data.get("where"), data.get("equals"))
+                                 data.get("where"), data.get("equals"),
+                                 group_by=data.get("group_by"), output=data.get("output"))
+                if "records" in result or data.get("output") in ("csv", "json"):
+                    return self.send(200, result)
                 if len(result["source"].encode()) > EDITOR_BYTES:
                     raise InvalidWorkload("Workload exceeds editor limit. Use salt-data.")
                 return self.send(200, result)

@@ -44,13 +44,19 @@
 </main>
 <dialog id="importer"><form id="projection">
 <div class="line"><h2>Import data</h2><button type="button" class="push link" id="cancelImport">Close</button></div>
-<p>Choose a local CSV or JSON file up to 256 KiB. Only the selected values go into your workload.</p>
+<p>Choose a local CSV or JSON file up to 256 KiB. Create a workload or calculate a report locally.</p>
 <label for="dataset">Dataset</label><input id="dataset" type="file" accept=".csv,.json" required>
 <div class="pair"><div><label for="column">Use column</label><select id="column"></select></div>
-<div><label for="operation">Operation</label><select id="operation"><option value="uppercase">Uppercase</option><option value="sha256">SHA-256</option></select></div></div>
+<div><label for="operation">Operation</label><select id="operation"><optgroup label="Workloads"><option value="uppercase">Uppercase</option><option value="sha256">SHA-256</option></optgroup>
+<optgroup label="Reports"><option value="summary">Numeric summary</option><option value="count">Count rows</option><option value="absolute">Absolute value</option><option value="round">Round to 2 decimals</option><option value="trim">Trim whitespace</option><option value="lowercase">Lowercase</option></optgroup></select></div></div>
 <div class="pair"><div><label for="where">Filter by</label><select id="where"></select></div>
 <div><label for="equals">Exact value</label><input id="equals" disabled></div></div>
+<div id="groupControl" hidden><label for="groupBy">Group by</label><select id="groupBy"></select></div>
 <p id="selection" role="status"></p><div id="sample"></div>
+<div id="reportActions" hidden>
+<div class="line pager"><button type="button" id="reportPrev">Previous</button><span id="reportRange"></span><button type="button" id="reportNext">Next</button></div>
+<div class="line"><button type="button" id="csvReport">Download CSV</button><button type="button" id="jsonReport">Download JSON</button></div>
+</div>
 <button class="primary" id="review" disabled>Review workload</button>
 </form></dialog>
 <dialog id="editor"><form id="save">
