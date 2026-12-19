@@ -4,7 +4,7 @@ Use Python 3.10+ with SQLite. See [build and verification](../TESTING.md)
 to create a wheel. For an offline install with the local wheel directory:
 
 ```powershell
-python -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==0.7.3.dev0
+python -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==0.8.0.dev0
 salt-serial examples/hello.slt --db demo.db
 salt-runtime run examples/hello.slt --db demo-concurrent.db
 python -m salt_runtime run examples/hello.slt --db demo-concurrent.db

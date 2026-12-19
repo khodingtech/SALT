@@ -76,7 +76,7 @@ def _structure(raw):
                 raise InvalidWorkload("JSON structure exceeds limits")
 
 
-def load_job(path):
+def load_document(path):
     path = Path(path)
     if path.stat().st_size > FILE_BYTES:
         raise InvalidWorkload("file exceeds byte limit")
@@ -95,6 +95,14 @@ def load_job(path):
         raise
     except (ValueError, RecursionError):
         raise InvalidWorkload("invalid UTF-8 JSON or excessive nesting") from None
+    return data
+
+
+def load_job(path):
+    return validate_job(load_document(path))
+
+
+def validate_job(data):
     if (not isinstance(data, dict) or type(data.get("version")) is not int
             or data["version"] != 1):
         raise InvalidWorkload("unsupported SALT version or operation")

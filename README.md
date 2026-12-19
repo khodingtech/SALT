@@ -2,6 +2,10 @@
 
 **SALT** is an experimental, offline-first software runtime developed under Khoding Technologies.
 
+## SALT Flow preview
+
+Run [the example pipeline](examples/hello.flow.json) with `python salt_flow.py run examples/hello.flow.json --db flow.db --parallel 2`. Repeat the command to resume. See [Flow](docs/FLOW.md) for checkpoint and dependency rules.
+
 ## Mission
 Explore dependable local computing for software operating with limited connectivity and constrained hardware. This is an early engineering prototype, not yet a novel or production-ready technology.
 

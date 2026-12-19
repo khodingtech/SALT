@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.0.dev0 (candidate)
+
+- Add local Flow pipelines with dependency validation, bounded parallel steps and durable item checkpoints.
+
 ## v0.7.3.dev0 (candidate)
 
 - Exercise four-worker crash recovery, live acknowledgments, snapshot resume and serial checkpoint costs on both Store layouts.

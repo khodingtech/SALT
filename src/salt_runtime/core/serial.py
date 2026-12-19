@@ -23,7 +23,13 @@ def execute(path, database="salt.db", max_items=None, crash_after=None, batch_si
         integer("max_items", max_items, 0)
     if crash_after is not None:
         integer("crash_after", crash_after)
-    job = load_job(path)
+    return _execute_job(load_job(path), database, max_items, crash_after, batch_size,
+                        adaptive, max_replay, target_checkpoint_ms)
+
+
+def _execute_job(job, database, max_items=None, crash_after=None, batch_size=1,
+                 adaptive=False, max_replay=99, target_checkpoint_ms=100):
+    """Run a validated job with already checked execution limits."""
     fingerprint = identity(job)
     transform = resolve(job["operation"]).apply
     started = time.perf_counter()

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "steps": {
+    "town": {"operation": "uppercase", "items": ["acornhoek"]},
+    "team": {"operation": "uppercase", "items": ["khoding technologies", "salt"]},
+    "digest": {"operation": "sha256", "needs": ["town", "team"]}
+  }
+}
