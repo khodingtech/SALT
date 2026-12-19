@@ -1,0 +1,36 @@
+name: Attach verified SALT 1.1.0 files
+on:
+  push:
+    branches: [artifacts/v1.1.0]
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'khodingtech/SALT' && github.event.repository.private == false && github.event.created
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify files and attach only to the v1.1.0 draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd artifacts
+          wheel=khoding_salt_runtime-1.1.0-py3-none-any.whl
+          echo "15669755462ec8f393740239fdc6ebf588b9ff6ba2431993c00e4b5c7d7b7578  $wheel" | sha256sum -c -
+          echo "33a2b51aad9be129bb55b1504735ec5c902fa78036bfe4b43480b36573a8ffd1  SHA256SUMS" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          test "$(gh api repos/khodingtech/SALT/git/tags/0e254c2081fa1a4a6dccd6368c5527784c4f2df3 --jq .object.sha)" = c2893985e207e362511540c6a843a943868e503c
+          test "$(gh api repos/khodingtech/SALT/git/ref/tags/v1.1.0 --jq .object.sha)" = 0e254c2081fa1a4a6dccd6368c5527784c4f2df3
+          gh api repos/khodingtech/SALT/releases/488994256 | jq -e '.draft and .tag_name == "v1.1.0" and (.assets|length)==0'
+          gh release upload v1.1.0 "$wheel" SHA256SUMS --repo khodingtech/SALT
+          mkdir verify
+          gh api repos/khodingtech/SALT/releases/488994256 --jq '.assets[] | [.id,.name] | @tsv' | while read -r id name; do
+            case "$name" in "$wheel"|SHA256SUMS) ;; *) exit 1 ;; esac
+            gh api -H 'Accept: application/octet-stream' "repos/khodingtech/SALT/releases/assets/$id" > "verify/$name"
+          done
+          cmp "$wheel" "verify/$wheel"
+          cmp SHA256SUMS verify/SHA256SUMS
