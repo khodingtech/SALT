@@ -2,11 +2,15 @@
 
 **SALT** is an experimental, offline-first software runtime developed under Khoding Technologies.
 
+## v1.0 release candidate
+
+[Qualification and known risks](docs/RELEASE-RC1.md) · [Build and test](TESTING.md) · [Recovery](docs/RELIABILITY-GUARANTEES.md)
+
 ## Python SDK
 
 [Use the SDK](docs/SDK.md) for local applications. Try `python salt_sdk.py validate examples/hello.slt` without opening a database.
 
-## SALT Flow preview
+## SALT Flow
 
 Run [the example pipeline](examples/hello.flow.json) with `python salt_flow.py run examples/hello.flow.json --db flow.db --parallel 2`. Repeat the command to resume. See [Flow](docs/FLOW.md) for checkpoint and dependency rules.
 
@@ -28,7 +32,7 @@ The concurrent runner supports lease recovery and [v0.5.1 execution telemetry](d
 The [v0.5.4 balanced scheduler](docs/V0.5.4-SCHEDULING.md) is optional.
 FIFO remains the default.
 
-## v0.7 Store (local development)
+## Store
 
 [Store](docs/STORE.md) adds opt-in versioned SQLite state, result events,
 outbox acknowledgments and verified snapshots. Opening a legacy database

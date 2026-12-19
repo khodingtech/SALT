@@ -1,7 +1,7 @@
 # SALT roadmap
 
 The founder reviews each milestone before publication or advancement.
-The v0.6 foundation merged at 72d516c. The first v0.7 Store increment is in local review.
+The v0.9 SDK merged at b514b97. The v1.0 release candidate is under review.
 
 | Milestone | Qualification focus |
 |---|---|

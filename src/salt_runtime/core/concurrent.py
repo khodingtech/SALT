@@ -1,4 +1,4 @@
-"""SALT v0.7.1.dev0: SQLite-backed, multi-process task claims and lease recovery.
+"""SALT: SQLite-backed, multi-process task claims and lease recovery.
 
 Only deterministic, side-effect-free operations are supported. Claims are leases,
 not a promise of exactly-once computation.
@@ -53,6 +53,17 @@ def initialize(workload, database):
         db.executescript(SCHEMA)
         db.execute("BEGIN IMMEDIATE")
         try:
+            # Check existing rows under the same lock as admission. INSERT OR
+            # IGNORE alone would silently reuse unrelated or incomplete state.
+            saved = db.execute(
+                "SELECT idx,input,operation,attempts,status,typeof(result) FROM tasks WHERE job=?",
+                (key,))
+            for idx, item, operation, attempts, status, kind in saved:
+                if (type(idx) is not int or not 0 <= idx < len(job["items"])
+                        or item != job["items"][idx] or operation != job["operation"]
+                        or type(attempts) is not int or attempts < 0
+                        or kind != ("text" if status == "done" else "null")):
+                    raise ExecutionError("invalid_state", "invalid task checkpoint")
             db.executemany(
                 "INSERT OR IGNORE INTO tasks(job,idx,input,operation) VALUES (?,?,?,?)",
                 ((key, i, item, job["operation"]) for i, item in enumerate(job["items"]))

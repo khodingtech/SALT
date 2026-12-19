@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0rc1 (release candidate)
+
+- Reject malformed serial and concurrent checkpoint rows on resume.
+- Exercise bidirectional v0.9 compatibility, v0.6 rollback and Store stress on Windows.
+- Keep the v1 workload, SDK and both Store schema versions unchanged.
+
 ## v0.9.0.dev0 (candidate)
 
 - Add Python Client, local validation, a versioned JSON CLI, two example applications and isolated wheel compatibility checks.

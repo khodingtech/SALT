@@ -49,3 +49,17 @@ not change task keys. For rollback restore the pre-upgrade snapshot into
 a new path, check integrity and reconcile all subsequent results and
 delivery acknowledgments before returning to v0.6 at 72d516c. The old
 snapshot cannot include changes made after migration.
+
+## v0.9 to 1.0.0rc1
+
+Stop writers and retain a verified snapshot before upgrading. For a plain
+database, keep an offline SQLite backup. Install the candidate in a separate
+environment. Reuse the same job, engine and database. The SDK API version,
+job identities and Store layouts are unchanged. Opening a legacy database
+through Store still opts into migration. See [Store](STORE.md).
+
+If resume returns invalid_state, preserve the original database. Check the
+job and database paths, then restore a known-good backup to a new path or
+recompute in a fresh file. Never repair an index by guessing. To roll back,
+stop writers and switch to the prior environment with its retained snapshot.
+Reconcile any external deliveries after the snapshot before restarting.

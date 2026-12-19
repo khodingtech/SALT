@@ -1,8 +1,8 @@
 # SALT testing
 
-## v0.9 source and installed package on PowerShell
+## v1.0 RC1 source and installed package on PowerShell
 
-Use the full SDK checkout. Run the 182 source tests, build the wheel
+Use the full SDK checkout. Run the 190 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 
@@ -11,7 +11,7 @@ python -B -m unittest discover -s tests -v
 python benchmark_store.py --size 1000 --rounds 5
 python -m pip wheel . --no-index --no-deps --no-build-isolation -w dist
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==0.9.0.dev0
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==1.0.0rc1
 .\.venv\Scripts\python.exe -I tools/check_install.py
 .\.venv\Scripts\python.exe -I tools/check_sdk_install.py
 ```
@@ -137,3 +137,25 @@ Treat a timing difference as workload-specific and repeat noisy comparisons.
 ## Flow checks
 
 Follow the [PowerShell example](docs/FLOW.md) twice and verify all six checkpoints are reused.
+
+## RC1 qualification on PowerShell
+
+After the isolated wheel checks above, use a checkout with the two baseline
+commits available. The following commands execute code from those commits.
+Use trusted sources only. Allow several minutes for the stress run.
+
+```powershell
+$work = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $work
+git archive --format=zip -o "$work\previous.zip" b514b976e9d510dd774fda8517e1da91f766972c
+Expand-Archive "$work\previous.zip" "$work\previous"
+git archive --format=zip -o "$work\legacy.zip" 72d516cd2bd8d9654a22b3ec340d029e27962f0a
+Expand-Archive "$work\legacy.zip" "$work\legacy"
+.\.venv\Scripts\python.exe -I tools/check_release.py "$work\previous"
+.\.venv\Scripts\python.exe -I tools/check_store_install.py "$work\legacy"
+python benchmark_reliability.py --baseline "$work\previous\salt_concurrent.py" --rounds 7 --cases fixed adaptive crash large --output "$work\benchmark.json"
+python -u benchmark_store_stress.py --size 10000 --delay 0.001
+```
+
+For the extended Linux workload use the same stress command with
+`--size 100000 --delay 0.003`. Check each exit code and keep the JSON report.

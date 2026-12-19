@@ -11,7 +11,7 @@ from ..shield.validation import OPERATIONS, load_job, integer, duration, MAX_ITE
 from ..store.journal import full_sync
 from ..store.schema import RESULTS
 from .operations import identity, resolve
-from ..errors import cli_error
+from ..errors import ExecutionError, cli_error
 
 
 def execute(path, database="salt.db", max_items=None, crash_after=None, batch_size=1,
@@ -40,7 +40,12 @@ def _execute_job(job, database, max_items=None, crash_after=None, batch_size=1,
         full_sync(db)
         db.execute(RESULTS)
         # Fetch completed indices once; do not recompute completed transforms.
-        completed = {row[0] for row in db.execute("SELECT idx FROM results WHERE job=?", (fingerprint,))}
+        completed = set()
+        for idx, kind in db.execute("SELECT idx, typeof(result) FROM results WHERE job=?",
+                                    (fingerprint,)):
+            if type(idx) is not int or not 0 <= idx < len(job["items"]) or kind != "text":
+                raise ExecutionError("invalid_state", "invalid serial checkpoint")
+            completed.add(idx)
         pending = []
         newly_processed = 0
         for index, item in enumerate(job["items"]):
@@ -105,6 +110,6 @@ def main():
 def cli():
     try:
         main()
-    except (ValueError, OSError, sqlite3.Error) as error:
+    except (ExecutionError, ValueError, OSError, sqlite3.Error) as error:
         print(cli_error(error), file=sys.stderr)
         sys.exit(2)

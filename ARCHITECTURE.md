@@ -1,11 +1,11 @@
 # SALT runtime architecture
 
-The v0.6 source package lives in src/salt_runtime. core.serial and
+The source package lives in src/salt_runtime. core.serial and
 core.concurrent own the existing execution loops. core.operations defines a
 read-only registry of transform and output-size functions and the unchanged
 v1 identity algorithm. shield.validation admits input through that registry.
 compute.worker_tuning handles temporary calibration jobs. errors defines
-shared exceptions. The five repository scripts delegate through _salt_compat.
+shared exceptions. The compatibility scripts delegate through _salt_compat.
 The parent launches workers via an absolute path to its own package with
 Python isolated mode and site initialization disabled. This avoids importing
 a same-named module from a workload directory or a different installation.
@@ -37,7 +37,7 @@ The two paths do not share completion records.
 See [failure behavior](docs/RELIABILITY-GUARANTEES.md) and
 [operating limits](docs/KNOWN-LIMITATIONS.md).
 
-## Store v1
+## Store schemas 1 and 2
 
 The core imports its original table definitions from store.schema.
 Explicit Store initialization installs two SQLite triggers, so a result
@@ -45,3 +45,17 @@ and its outbox row participate in the same commit across processes.
 Store owns migration, ordered event reads, acknowledgments and snapshots.
 The trigger approach adds per-result writes, but keeps worker coordination
 and checkpoint logic unchanged. See [Store](docs/STORE.md).
+
+## Release candidate boundaries
+
+The SDK delegates to the same serial, concurrent and Flow engines as the
+checkout commands. Flow validates a dependency graph and schedules independent
+steps in bounded thread pools. Each step uses serial checkpoints keyed by the
+definition, step and resolved input. An interrupted invocation needs a restart.
+The SDK and Flow introduce no additional service or background coordinator.
+
+During resume, serial execution checks index bounds and text result types.
+Concurrent initialization compares stored inputs and operations to the submitted
+job under its admission lock. It also checks indices, attempt counts and result
+types. This adds work proportional to saved state. It cannot detect a plausible
+but incorrect text result. See [qualification](docs/RELEASE-RC1.md).
