@@ -24,10 +24,13 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(r["results"], ["ONE"])
 
     def test_crash_wait_longer_than_idle(self):
+        # Keep the abandoned lease longer than idle and leave time for
+        # the replacement to commit on slow Windows CI without a heartbeat.
         r = s.orchestrate(self.path, self.db, workers=1, idle_timeout=.05,
-                          lease_seconds=.7, max_restarts=1, inject_first_worker_crash=True)
+                          lease_seconds=5, max_restarts=1, inject_first_worker_crash=True)
         self.assertEqual(r["worker_restarts"], 1)
         self.assertEqual(r["attempts"], 2)
+        self.assertEqual(r["results"], ["ONE"])
 
     def test_null_lease(self):
         s.initialize(self.path, self.db)
