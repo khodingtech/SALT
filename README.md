@@ -1,10 +1,10 @@
 # SALT
 
-**SALT** is an experimental, offline-first software runtime developed under Khoding Technologies.
+**SALT** is an offline-first Python runtime from Khoding Technologies for resumable local jobs and workflows.
 
-## v1.0 release candidate
+## SALT Runtime 1.0.0
 
-[Qualification and known risks](docs/RELEASE-RC2.md) · [Build and test](TESTING.md) · [Recovery](docs/RELIABILITY-GUARANTEES.md)
+[Install and upgrade](docs/RELEASE-1.0.0.md) · [Build and test](TESTING.md) · [Recovery](docs/RELIABILITY-GUARANTEES.md)
 
 ## Python SDK
 
@@ -15,7 +15,7 @@
 Run [the example pipeline](examples/hello.flow.json) with `python salt_flow.py run examples/hello.flow.json --db flow.db --parallel 2`. Repeat the command to resume. See [Flow](docs/FLOW.md) for checkpoint and dependency rules.
 
 ## Mission
-Explore dependable local computing for software operating with limited connectivity and constrained hardware. This is an early engineering prototype, not yet a novel or production-ready technology.
+Run deterministic jobs on a trusted local machine with limited connectivity. Keep progress across process restarts using SQLite.
 
 ## Principles
 - Zero required spending or subscriptions

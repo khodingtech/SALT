@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+- First stable local runtime with serial and concurrent execution, Store, Flow and Python SDK v1.
+- Preserve RC2 runtime behavior and checkpoint formats. Document lease timing and offline wheel verification.
+
 ## 1.0.0rc2 (release candidate)
 
 - Reuse verified serial results and avoid redundant concurrent task insertion on resume.

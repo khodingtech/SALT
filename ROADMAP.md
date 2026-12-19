@@ -1,7 +1,7 @@
 # SALT roadmap
 
 The founder reviews each milestone before publication or advancement.
-The v0.9 SDK merged at b514b97. The v1.0 release candidate is under review.
+SALT 1.0.0 covers the local runtime, Store, Flow and Python SDK. Later milestones remain proposals.
 
 | Milestone | Qualification focus |
 |---|---|

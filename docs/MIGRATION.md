@@ -50,10 +50,10 @@ a new path, check integrity and reconcile all subsequent results and
 delivery acknowledgments before returning to v0.6 at 72d516c. The old
 snapshot cannot include changes made after migration.
 
-## v0.9 to 1.0.0rc1
+## v0.9 to 1.0.0
 
 Stop writers and retain a verified snapshot before upgrading. For a plain
-database, keep an offline SQLite backup. Install the candidate in a separate
+database, keep an offline SQLite backup. Install 1.0.0 in a separate
 environment. Reuse the same job, engine and database. The SDK API version,
 job identities and Store layouts are unchanged. Opening a legacy database
 through Store still opts into migration. See [Store](STORE.md).

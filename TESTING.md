@@ -1,6 +1,6 @@
 # SALT testing
 
-## v1.0 RC2 source and installed package on PowerShell
+## v1.0.0 source and installed package on PowerShell
 
 Use the full SDK checkout. Run the 195 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
@@ -11,7 +11,7 @@ python -B -m unittest discover -s tests -v
 python benchmark_store.py --size 1000 --rounds 5
 python -m pip wheel . --no-index --no-deps --no-build-isolation -w dist
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==1.0.0rc2
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==1.0.0
 .\.venv\Scripts\python.exe -I tools/check_install.py
 .\.venv\Scripts\python.exe -I tools/check_sdk_install.py
 ```
@@ -160,7 +160,7 @@ python -u benchmark_store_stress.py --size 10000 --delay 0.001
 For the extended Linux workload use the same stress command with
 `--size 100000 --delay 0.003`. Check each exit code and keep the JSON report.
 
-## RC2 comparison and repeated recovery on PowerShell
+## Release comparison and repeated recovery on PowerShell
 
 Continue in the same PowerShell session with the temporary directory above.
 Use a trusted checkout and run the commands from its root.

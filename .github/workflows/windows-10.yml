@@ -1,4 +1,4 @@
-name: SALT v1.0 RC2 Windows qualification
+name: SALT v1.0.0 Windows qualification
 on:
   push:
     branches: [release/v1.0]
@@ -34,6 +34,7 @@ jobs:
           subprocess.run([sys.executable, "-m", "venv", str(env)], check=True)
           python = str(env / "Scripts" / "python.exe")
           wheel, = pathlib.Path("dist").glob("*.whl")
+          assert wheel.name == "khoding_salt_runtime-1.0.0-py3-none-any.whl"
           subprocess.run([python, "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)], check=True)
           subprocess.run([python, "-I", "tools/check_install.py"], check=True)
           subprocess.run([python, "-I", "tools/check_sdk_install.py"], check=True)
@@ -76,7 +77,7 @@ jobs:
         run: .\.venv\Scripts\python.exe -I tools/check_release.py previous
       - name: Migration and rollback
         run: .\.venv\Scripts\python.exe -I tools/check_store_install.py legacy
-      - name: Compare v0.9 and RC2
+      - name: Compare v0.9 and v1.0.0
         shell: python
         run: |
           import json, subprocess, sys
@@ -86,7 +87,7 @@ jobs:
           print(json.dumps(data))
           results = {case: [round(group[v]["median_s"], 4) for v in ("baseline", "current")]
                      for case, group in data["cases"].items()}
-          print("::notice::v0.9 and RC2 median seconds " + json.dumps(results))
+          print("::notice::v0.9 and v1.0.0 median seconds " + json.dumps(results))
       - name: Concurrent delivery and snapshot recovery
         run: python -u benchmark_store_stress.py --size 10000 --delay 0.001
       - name: Check out RC1 for resume measurements
