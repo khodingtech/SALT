@@ -46,7 +46,7 @@ class Workspace:
         return entries[:100]
 
     def remember(self, state, count):
-        entry = {k: state[k] for k in ("name", "status", "elapsed", "workers", "batch",
+        entry = {k: state[k] for k in ("attempt", "digest", "name", "status", "elapsed", "workers", "batch",
                  "error", "job_id", "flow_id", "kind", "samples", "median_ms", "benchmark")
                  if k in state}
         entry.update(count=count, time=datetime.now(timezone.utc).isoformat(timespec="seconds"))

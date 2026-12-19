@@ -41,6 +41,55 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(view["library"], ["local.slt"])
         self.assertFalse(self.db.exists())
 
+    def test_resource_delta(self):
+        from unittest.mock import patch
+        from salt_runtime.studio.resources import Monitor
+        monitor = Monitor()
+        with patch("salt_runtime.studio.resources.counters",
+                   side_effect=[(100, 30, 400, 100), (120, 35, 400, 200), OSError()]), \
+                patch("time.monotonic", side_effect=[0, .1, 1, 2]):
+            self.assertEqual(monitor.read(), dict(cpu=None, ram=75))
+            self.assertIsNone(monitor.read()["cpu"])
+            self.assertEqual(monitor.read(), dict(cpu=75, ram=50))
+            self.assertEqual(monitor.read(), dict(cpu=None, ram=None))
+
+    def test_host_sample(self):
+        import sys
+        import time
+        self.model.view()
+        time.sleep(.4)
+        readings = self.model.view()["resources"]
+        if sys.platform in ("linux", "win32"):
+            for metric in ("cpu", "ram"):
+                self.assertTrue(0 <= readings[metric] <= 100)
+
+    def interrupted(self):
+        from unittest.mock import patch
+        with patch("salt_runtime.studio.model.orchestrate",
+                   side_effect=ExecutionError("cancelled", "stop")):
+            self.assertEqual(self.launch()["status"], "stopped")
+        return self.model.files.recent()[0]["attempt"]
+
+    def test_retry_after_restart_reuses_checkpoints(self):
+        self.launch()
+        attempt = self.interrupted()
+        self.model = studio.Studio(self.root, self.db)
+        self.model.retry(attempt)
+        self.finish()
+        state = self.model.view()
+        self.assertEqual((state["new"], state["count"]), (0, 45))
+        with self.assertRaises(ValueError):
+            self.model.retry(state["attempt"])
+
+    def test_retry_requires_original_source(self):
+        attempt = self.interrupted()
+        self.job.write_bytes(self.job.read_bytes()+b" ")
+        with self.assertRaises(studio.InvalidWorkload):
+            self.model.retry(attempt)
+        with self.assertRaises(ValueError):
+            self.model.retry("missing")
+        self.assertFalse(self.db.exists())
+
     def test_job_resume_and_paging(self):
         view = self.launch()
         self.assertEqual(view["status"], "completed")
@@ -55,6 +104,7 @@ class StudioTests(unittest.TestCase):
         first = self.launch(flow.name)
         second = self.launch(flow.name)
         self.assertEqual(first["count"], 3)
+        self.assertEqual(first["dependencies"], {"team": [], "town": [], "digest": ["town", "team"]})
         self.assertEqual(first["rows"], second["rows"])
         self.assertTrue(all(r["newly_processed"] == 0 for r in second["steps"].values()))
 

@@ -5,9 +5,10 @@
 <header><div class="wrap line">
 <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path fill="#78eac9" d="M20 1 39 11 20 21 1 11Z"/><path d="m2 20 18 10 18-10M2 29l18 10 18-10" stroke="#78eac9" stroke-width="3" fill="none"/></svg>
 <strong>SALT <span>Studio</span></strong><small>1.1</small>
-<span class="push" id="connection">Connecting</span></div></header>
+<span class="push" id="connection">Connecting</span><button id="theme">Dark mode</button></div></header>
 <main class="wrap">
 <div class="line title"><h1>Execution workspace</h1><span id="disk" class="push"></span></div>
+<div class="line resources">Host usage <label>CPU <meter id="cpu" max="100"></meter> <span id="cpuValue">—</span></label><label>RAM <meter id="ram" max="100"></meter> <span id="ramValue">—</span></label></div>
 <div id="alert" role="alert" hidden></div>
 <div class="grid">
 <form id="launcher">
@@ -32,7 +33,7 @@
 <div class="tools" id="history" hidden>
 <div class="line"><h2>Run history</h2><select id="filter" class="push" aria-label="Filter history"><option value="">All runs</option><option value="runs">Workloads</option><option value="benchmarks">Benchmarks</option></select></div>
 <p>Most recent 100 attempts · Local time · Benchmark times in milliseconds</p>
-<div id="records"></div></div>
+<div id="charts"></div><div id="records"></div></div>
 <div class="tools" id="backups" hidden>
 <div class="line"><h2>Database backups</h2><button class="push" id="backup">Create backup</button></div>
 <p>Verified SQLite copies only. Restoring creates a sibling file and leaves the active database unchanged.</p>

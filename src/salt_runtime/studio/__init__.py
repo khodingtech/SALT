@@ -77,6 +77,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ("/run", "/benchmark"):
                 model.start(data["name"], data["workers"], data["batch"],
                             benchmark=self.path == "/benchmark")
+            elif self.path == "/retry":
+                model.retry(data["attempt"])
             elif self.path == "/stop":
                 model.cancel()
             else:

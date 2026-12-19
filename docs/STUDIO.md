@@ -92,3 +92,26 @@ python salt_studio.py --folder examples --db ".\restored-YYYYMMDD-HHMMSS-xxxxxxx
 ```
 
 [Run history](studio-history.png) · [Editor](studio-editor.png)
+
+## Monitoring and recovery
+
+![Studio showing the sample workflow in dark mode](studio-workflow.png)
+
+Host usage samples system-wide CPU and physical RAM on Linux and Windows.
+CPU needs two readings. A dash means unavailable. Linux uses the host
+counters visible through /proc, which can exceed a container quota.
+Theme follows the browser preference until changed. The browser remembers
+the selection for the same address and port when local storage is available.
+
+Workflow arrows connect declared dependencies. Scroll to see wide graphs.
+The table lists full step names and progress. History charts show the last
+20 completed attempts per mode, oldest first. Hover for filename and time.
+Run durations include startup and checkpoint reuse. Benchmark bars show
+the median of three fresh trials. Compare like workloads and settings.
+
+For stopped or failed validated runs recorded by dev2, choose **Retry
+unfinished** in History. Studio checks the saved SHA-256 of the source
+bytes, then uses the original worker and batch settings with the current
+database. Completed work is reused where checkpoints exist. Missing
+checkpoints mean work runs again. Existing leases and attempt limits apply.
+Retries operate on the whole unfinished set. Benchmarks are excluded.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0.dev2 (Studio preview)
+
+- Show live host usage, workflow dependencies and duration charts. Add dark mode and checkpoint retries from History.
+
 ## 1.1.0.dev1 (Studio preview)
 
 - Add validated workload copies, persistent run summaries, isolated benchmarks and verified backup and restore controls.

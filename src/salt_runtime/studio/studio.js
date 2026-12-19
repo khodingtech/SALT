@@ -68,6 +68,7 @@ function details(s) {
     if (!s.waves) return empty("Run a workflow to inspect its execution order.");
     table(["Wave", "Step", "State", "New items"], s.waves.flatMap((wave,i) => wave.map(n =>
       [i+1,n,s.finished?.includes(n) ? "Completed" : s.active?.includes(n) ? "Active wave" : "Waiting",s.steps?.[n]?.newly_processed ?? "—"])));
+    diagram(s);
   } else if (s.log.length) table(["Local time","Session activity"],s.log);
   else empty("Activity will appear when you start a run.");
 }
@@ -82,10 +83,16 @@ function config() {
 }
 
 function render(s) {
+  for (const id of ["cpu","ram"]) {
+    const value = s.resources[id];
+    el(id).hidden = value == null;
+    if (value != null) el(id).value = value;
+    put(id+"Value", value == null ? "—" : value+"%");
+  }
   const changed = !state || state.status !== s.status || state.name !== s.name ||
     state.elapsed !== s.elapsed || state.rows[0]?.[1] !== s.rows[0]?.[1] ||
     state.rows[0]?.[0] !== s.rows[0]?.[0];
-  const refreshHistory = state?.status !== s.status;
+  const refreshHistory = state?.status !== s.status || state?.attempt !== s.attempt;
   state = s;
   if (refreshHistory && tab === "history") loadHistory();
   const files = JSON.stringify(s.library);
@@ -241,11 +248,21 @@ async function loadHistory() {
     const entries = await api("/history",{});
     const filter = el("filter").value;
     const rows = entries.filter(r => !filter || !!r.benchmark === (filter === "benchmarks"));
+    charts(rows);
     if (!rows.length) return put("records","No matching attempts recorded.");
-    table(["Finished","File","Status","Workers × batch","Outputs","Time","Trial times"],rows.map(r=>[
+    const body = table(["Finished","File","Status","Workers × batch","Outputs","Time","Trial times","Recovery"],rows.map(r=>[
       new Date(r.time).toLocaleString(),r.name,r.error || r.status,
       r.workers+" × "+r.batch,r.count,r.median_ms != null ? r.median_ms+" ms median" : r.elapsed.toFixed(2)+" s",
-      r.samples?.join(" / ") || "—"]),"records");
+      r.samples?.join(" / ") || "—",""]),"records");
+    rows.forEach((r,i) => {
+      if (!r.attempt || !r.digest || !(r.job_id || r.flow_id) || r.benchmark ||
+          !["failed","stopped"].includes(r.status)) return;
+      const button = document.createElement("button");
+      button.textContent = "Retry unfinished";
+      button.disabled = ["running","stopping"].includes(state?.status);
+      button.onclick = () => action("/retry",{attempt:r.attempt});
+      body.rows[i].lastChild.append(button);
+    });
   } catch(e) {warning(e.message);}
 }
 el("filter").onchange = loadHistory;
@@ -275,3 +292,77 @@ async function snapshot(name) {
   } catch(e) {put("message",e.message);}
 }
 el("backup").onclick = () => snapshot();
+
+function theme(dark) {
+  document.documentElement.classList.toggle("dark",dark);
+  put("theme",dark ? "Light mode" : "Dark mode");
+}
+theme(matchMedia("(prefers-color-scheme: dark)").matches);
+try {
+  const saved = localStorage.getItem("studio-theme");
+  if (saved) theme(saved === "dark");
+} catch {}
+el("theme").onclick = () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  theme(dark);
+  try {localStorage.setItem("studio-theme",dark ? "dark" : "light");} catch {}
+};
+
+function svg(tag, attributes, label) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for (const [key,value] of Object.entries(attributes)) node.setAttribute(key,value);
+  if (label != null) node.textContent = label;
+  return node;
+}
+
+function diagram(s) {
+  const height = 24 + 58*Math.max(...s.waves.map(w=>w.length));
+  const graph = svg("svg",{class:"graph",width:210*s.waves.length,height,
+    role:"img","aria-label":"Workflow dependencies from left to right"});
+  const nodes = new Map();
+  s.waves.forEach((wave,i)=>wave.forEach((name,j)=>{
+    nodes.set(name,[105+210*i,height/2+58*(j-(wave.length-1)/2)]);
+  }));
+  for (const [name,[x,y]] of nodes) {
+    for (const parent of s.dependencies[name]) {
+      const [a,b] = nodes.get(parent);
+      graph.append(svg("path",{d:`M${a+80} ${b} C${a+105} ${b} ${x-105} ${y} ${x-82} ${y} m-6 -4 l6 4 -6 4`}));
+    }
+  }
+  for (const [name,[x,y]] of nodes) {
+    const status = s.finished?.includes(name) ? "done" : s.active?.includes(name) ? "active" : "waiting";
+    const group = svg("g",{class:status});
+    group.append(svg("title",{},name+" · "+status),
+      svg("rect",{x:x-80,y:y-19,rx:9,width:160,height:38}),
+      svg("text",{x,y:y+5},name.length>17 ? name.slice(0,16)+"…" : name));
+    graph.append(group);
+  }
+  el("data").prepend(graph);
+}
+
+function charts(rows) {
+  const target = el("charts");
+  target.replaceChildren();
+  for (const benchmark of [false,true]) {
+    const series = rows.filter(r=>r.status==="completed" && !!r.benchmark===benchmark)
+      .slice(0,20).reverse();
+    if (!series.length) continue;
+    const values = series.map(r=>benchmark ? r.median_ms : r.elapsed*1000);
+    const peak = Math.max(...values);
+    const chart = document.createElement("div");
+    const title = document.createElement("p");
+    title.textContent = (benchmark ? "Benchmark median" : "Run duration")+
+      " · latest "+values.at(-1).toFixed(2)+" ms · peak "+peak.toFixed(2)+" ms";
+    const bars = svg("svg",{viewBox:"0 0 500 80",role:"img",
+      "aria-label":title.textContent+", oldest to newest"});
+    values.forEach((value,i)=>{
+      const height = 76*value/(peak || 1);
+      const bar = svg("rect",{x:5+25*i,y:80-height,width:18,height,rx:3});
+      bar.append(svg("title",{},series[i].name+" · "+new Date(series[i].time).toLocaleString()+
+        " · "+value.toFixed(3)+" ms"));
+      bars.append(bar);
+    });
+    chart.append(title,bars);
+    target.append(chart);
+  }
+}

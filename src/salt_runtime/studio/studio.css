@@ -53,3 +53,24 @@ textarea{width:100%;resize:vertical;min-height:240px;border:1px solid #bfd0d5;bo
 .tools tr:last-child td{border:0}.tools td button{padding:6px;color:var(--teal)}
 #history td:nth-child(2){white-space:normal;overflow-wrap:anywhere;min-width:135px}
 @media(max-width:680px){nav{flex-wrap:wrap;gap:0 16px}nav button{padding:12px 0}.tools{padding:12px}.actions button{font-size:13px}#backup{font-size:12px}}
+#theme{background:transparent;color:white;padding:6px 10px;font-size:13px}
+.resources{margin:-6px 0 20px;font-size:13px;flex-wrap:wrap}
+.resources label{display:flex;align-items:center;gap:8px;margin:0}
+.resources span{min-width:48px;font-variant-numeric:tabular-nums}
+meter{width:92px}
+.graph{display:block;margin:auto}
+.graph path{stroke:var(--teal);fill:none;stroke-width:1.8}
+.graph rect{fill:var(--surface,white);stroke:var(--line)}
+.graph text{fill:currentColor;font-size:13px}
+.graph .done rect{stroke:var(--teal);stroke-width:2}
+.graph .active rect{stroke:#dea238;stroke-width:2}
+#charts{display:flex;flex-wrap:wrap;gap:18px;margin:16px 0}
+#charts>div{flex:1 1 280px;max-width:500px}
+#charts svg{width:100%;fill:var(--teal);border-bottom:1px solid var(--line)}
+.dark{color-scheme:dark;color:#e3f1f6;background:#091822;--surface:#142a38;--teal:#75e4cc;--line:#3a5261}
+.dark :is(form,section,dialog,input,select,button,textarea,th){background:var(--surface);color:inherit;border-color:var(--line)}
+.dark :is(p,#disk,.pager,th){color:#bbced8}
+.dark :is(#run,#backup,.primary){background:var(--teal);color:#102632}
+.dark button[aria-pressed=true]{color:var(--teal);border-bottom-color:var(--teal)}
+@media(max-width:540px){header small,header strong span{display:none}header .line{gap:6px}.resources{gap:6px}meter{width:56px}}
+.dark td{border-color:var(--line)}

@@ -49,7 +49,7 @@ jobs:
           for test, trace in result.errors + result.failures:
               detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
               print(f"::error title={test.id()}::{detail}")
-          sys.exit(int(not result.wasSuccessful() or result.testsRun < 216 or bool(result.skipped)))
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 220 or bool(result.skipped)))
       - name: Run and resume installed Flow pipeline
         shell: python
         run: |

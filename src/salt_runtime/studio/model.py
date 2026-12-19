@@ -3,18 +3,21 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from statistics import median
+import hashlib
+import uuid
 import shutil
 import sqlite3
 from tempfile import TemporaryDirectory
 import threading
 import time
 
+from .resources import Monitor
 from .workspace import EDITOR_BYTES, Workspace
 from ..core.concurrent import orchestrate
 from ..errors import ExecutionError, InvalidWorkload
 from ..flow import run
 from ..sdk import validate
-from ..shield.validation import FILE_BYTES, integer
+from ..shield.validation import FILE_BYTES, integer, load_document
 
 
 class Studio:
@@ -23,6 +26,7 @@ class Studio:
         if not self.folder.is_dir():
             raise ValueError("expected a workload directory")
         self.db = Path(database).resolve()
+        self.monitor = Monitor()
         self.files = Workspace(self.folder, self.db)
         self.lock = threading.Lock()
         self.stop = threading.Event()
@@ -57,7 +61,17 @@ class Studio:
             self.record(("Restored " if source else "Created backup ") + name)
             return name
 
-    def start(self, name, workers=2, batch=64, *, benchmark=False):
+    def retry(self, attempt):
+        if not isinstance(attempt, str) or not attempt:
+            raise ValueError("unknown run")
+        row = next((r for r in self.files.recent() if r.get("attempt") == attempt), None)
+        if not row or row.get("benchmark") or row.get("status") not in ("stopped", "failed"):
+            raise ValueError("not retryable")
+        if not row.get("digest") or not (row.get("job_id") or row.get("flow_id")):
+            raise ValueError("missing workload identity")
+        self.start(row["name"], row["workers"], row["batch"], expected=row["digest"])
+
+    def start(self, name, workers=2, batch=64, *, benchmark=False, expected=None):
         if type(benchmark) is not bool:
             raise ValueError("invalid mode")
         integer("workers", workers, high=8)
@@ -72,9 +86,13 @@ class Studio:
                 raw = stream.read(FILE_BYTES + 1)
             if len(raw) > FILE_BYTES:
                 raise InvalidWorkload("file exceeds limit")
+            digest = hashlib.sha256(raw).hexdigest()
+            if expected is not None and expected != digest:
+                raise InvalidWorkload("Workload changed. Review it before starting a new run.")
             self.stop.clear()
             self.outputs = {}
-            self.current = dict(status="running", name=name, start=time.monotonic(),
+            self.current = dict(status="running", digest=digest, attempt=uuid.uuid4().hex,
+                                name=name, start=time.monotonic(),
                                 workers=workers, batch=batch, benchmark=benchmark)
             self.record(("Benchmarking " if benchmark else "Started ") + name)
             self.thread = threading.Thread(target=self._execute, args=(name, raw, workers, batch, benchmark))
@@ -115,6 +133,9 @@ class Studio:
                 path = Path(tmp) / "input.json"
                 path.write_bytes(raw)
                 info = validate(path, workflow=name.endswith(".flow.json"))
+                if info["kind"] == "flow":
+                    steps = load_document(path)["steps"]
+                    info["dependencies"] = {n: step.get("needs", []) for n, step in steps.items()}
                 with self.lock:
                     self.current.update(info)
                 samples = []
@@ -158,7 +179,7 @@ class Studio:
         integer("offset", offset, low=0, high=100000)
         with self.lock:
             state = self.current.copy()
-            state.update(log=self.log.copy(), library=self.library(), database=self.db.name,
+            state.update(resources=self.monitor.read(), log=self.log.copy(), library=self.library(), database=self.db.name,
                          free=shutil.disk_usage(self.folder).free)
             if "start" in state:
                 state.setdefault("elapsed", time.monotonic()-state.pop("start"))
