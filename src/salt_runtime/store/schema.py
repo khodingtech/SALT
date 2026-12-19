@@ -50,3 +50,42 @@ MIGRATIONS = {
         _trigger("salt_worker_commit", "UPDATE OF status ON tasks", "concurrent",
                  "WHEN NEW.status='done' AND OLD.status!='done'")),
 }
+
+
+# Separate fresh-file layout. Version 1 remains the default.
+COMPACT_VERSION = 2
+
+
+def _compact_trigger(name, action, engine, condition=""):
+    key = f"'{engine}:' || NEW.job"
+    return f"""CREATE TRIGGER {name} AFTER {action} {condition}
+    BEGIN
+        INSERT INTO salt_executions(execution_id)
+        SELECT {key} WHERE NOT EXISTS (
+            SELECT 1 FROM salt_executions WHERE execution_id={key}
+        );
+        INSERT INTO salt_events(event_id, execution_key, item_index)
+        SELECT lower(hex(randomblob(16))), execution_key, NEW.idx
+        FROM salt_executions WHERE execution_id={key};
+        SELECT CASE WHEN changes() != 1 THEN RAISE(ABORT, 'event write failed') END;
+    END"""
+
+
+COMPACT = (*BASE,
+    """CREATE TABLE salt_executions (
+        execution_key INTEGER PRIMARY KEY,
+        execution_id TEXT NOT NULL UNIQUE
+    )""",
+    """CREATE TABLE salt_events (
+        seq INTEGER PRIMARY KEY,
+        event_id TEXT NOT NULL UNIQUE,
+        execution_key INTEGER NOT NULL REFERENCES salt_executions(execution_key),
+        item_index INTEGER NOT NULL,
+        created_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        acknowledged_utc TEXT,
+        UNIQUE(execution_key, item_index)
+    )""",
+    "CREATE INDEX salt_pending ON salt_events(seq) WHERE acknowledged_utc IS NULL",
+    _compact_trigger("salt_serial_commit", "INSERT ON results", "serial"),
+    _compact_trigger("salt_worker_commit", "UPDATE OF status ON tasks", "concurrent",
+                     "WHEN NEW.status='done' AND OLD.status!='done'"))

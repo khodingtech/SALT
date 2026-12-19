@@ -21,7 +21,11 @@ def sample(source, job, db, engine, profile):
     expected = [hashlib.sha256(s.encode()).hexdigest()
                 for s in json.loads(job.read_text(encoding="utf-8"))["items"]]
     start = perf_counter()
-    store = Store(db) if profile != "plain" else None
+    store = None
+    if profile == "compact":
+        store = Store(db, compact=True)
+    elif profile != "plain":
+        store = Store(db)
     if profile == "wal":
         store.configure_journal("wal")
     ready = perf_counter()
@@ -43,7 +47,7 @@ def sample(source, job, db, engine, profile):
             raise RuntimeError("incomplete event history")
         ids = [e["event_id"] for e in events[:32]]
         start = perf_counter()
-        if profile == "baseline":
+        if not hasattr(store, "acknowledge_many"):
             changed = sum(store.acknowledge(i) for i in ids)
         else:
             changed = store.acknowledge_many(ids)
@@ -63,7 +67,7 @@ def compare(baseline, rounds):
     if rounds < 1:
         raise ValueError("positive rounds required")
     source = Path(__file__).resolve().parent
-    profiles = ["plain", "baseline", "default"]
+    profiles = ["plain", "baseline", "default", "compact"]
     if sqlite3.sqlite_version_info >= (3, 51, 3):
         profiles.append("wal")
     samples = {}
@@ -90,7 +94,7 @@ def compare(baseline, rounds):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--baseline", type=Path, help="Trusted v0.7 checkout directory")
+    mode.add_argument("--baseline", type=Path, help="Trusted v0.7.1 checkout directory")
     mode.add_argument("--sample", nargs=5, help=argparse.SUPPRESS)
     parser.add_argument("--rounds", type=int, default=5)
     args = parser.parse_args()

@@ -1,7 +1,7 @@
-# SALT Store v1 (v0.7 development)
+# SALT Store (v0.7.2 development)
 
 Store is a local SQLite API. Use a trusted database on a private filesystem.
-Stop all writers before migrating. A new path starts at schema version 1.
+Stop all writers before migrating. By default a new path starts at schema version 1.
 For existing v0.6 files the constructor is an explicit migration request.
 
 ```python
@@ -105,3 +105,27 @@ Acknowledgments are timed separately. Store added 332 KiB per fresh
 1,000-task database in both engines across all Store profiles. The
 uniqueness indexes remain in place. These observations are specific to
 this host and workload. See [testing instructions](../TESTING.md).
+
+## v0.7.2 compact databases
+
+Use this option for a fresh database when many events share an execution ID.
+
+```python
+from salt_runtime.store import Store
+
+store = Store("new-compact.db", compact=True)
+assert store.verify() == 2
+```
+
+Schema 2 stores each execution ID once. Its events use integer references.
+The events API returns the same fields, including the result_committed kind.
+Reopen with Store(path). Verification checks for orphaned references.
+Older Store releases cannot open this layout. Keep the default schema 1
+for backward compatibility. Requesting compact mode on a v0.6 or schema 1
+database raises StoreError without converting the file. There is no downgrade.
+
+In seven Linux rounds of the [1,000-item comparison](../TESTING.md),
+the median serial database shrank from 572 KiB on v0.7.1 to 412 KiB
+and the concurrent database from 708 KiB to 540 KiB. Median setup plus
+execution rose from 37.1 to 43.4 ms serial and 144.3 to 165.8 ms concurrent.
+The extra lookup can cost time, and small workloads may see no savings.

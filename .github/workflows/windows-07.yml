@@ -1,4 +1,4 @@
-name: SALT v0.7.1 Windows qualification
+name: SALT v0.7.2 Windows qualification
 on:
   push:
     branches: [store/v0.7]
@@ -47,7 +47,7 @@ jobs:
           for test, trace in result.errors + result.failures:
               detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
               print(f"::error title={test.id()}::{detail}")
-          sys.exit(int(not result.wasSuccessful() or result.testsRun < 146 or bool(result.skipped)))
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 153 or bool(result.skipped)))
       - name: Adaptive execution and resume
         if: "!cancelled()"
         shell: python
@@ -85,10 +85,10 @@ jobs:
               for line in lines:
                   print("- " + line, file=summary)
           print(json.dumps(data, indent=2))
-      - name: Check out original Store candidate
+      - name: Check out v0.7.1 Store candidate
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 18ebc338e0c0a9e4e118c4c870b23888d30cb830
+          ref: 0e64995d3ca0fb908e1a880d4b7ee14c3b64550f
           path: store-baseline
           persist-credentials: false
       - name: Compare Store execution and acknowledgment costs
@@ -113,7 +113,7 @@ jobs:
               r = group["current"]
               b = group["baseline"]
               replay = sum(x.get("replays", 0) for x in r["samples"])
-              lines.append(f"{case} baseline {b['median_s']} s ({b['failures']} failed), v0.7.1 median {r['median_s']} s, {len(r['samples'])} runs, {r['failures']} failures, {replay} replayed claims")
+              lines.append(f"{case} baseline {b['median_s']} s ({b['failures']} failed), v0.7.2 median {r['median_s']} s, {len(r['samples'])} runs, {r['failures']} failures, {replay} replayed claims")
           print("::notice::" + " | ".join(lines))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               for line in lines:

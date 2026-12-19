@@ -1,8 +1,8 @@
 # SALT testing
 
-## v0.7.1 source and installed package on PowerShell
+## v0.7.2 source and installed package on PowerShell
 
-Use the full Store checkout. Run the 146 source tests, build the wheel
+Use the full Store checkout. Run the 153 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 
@@ -11,7 +11,7 @@ python -B -m unittest discover -s tests -v
 python benchmark_store.py --size 1000 --rounds 5
 python -m pip wheel . --no-index --no-deps --no-build-isolation -w dist
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==0.7.1.dev0
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==0.7.2.dev0
 .\.venv\Scripts\python.exe -I tools/check_install.py
 ```
 
@@ -92,19 +92,19 @@ runner. Keep benchmark JSON locally until reviewed.
 
 ## Store performance on PowerShell
 
-From a checkout with the original Store commit available, run the following.
+From a checkout with the v0.7.1 Store commit available, run the following.
 Only supply trusted code as the baseline because the benchmark executes it.
 
 ```powershell
 $base = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $base
-git archive --format=zip -o "$base.zip" 18ebc338e0c0a9e4e118c4c870b23888d30cb830
+git archive --format=zip -o "$base.zip" 0e64995d3ca0fb908e1a880d4b7ee14c3b64550f
 Expand-Archive -Path "$base.zip" -DestinationPath $base
 python benchmark_store_profile.py --baseline $base --rounds 5
 ```
 
 Compare total_ms (setup plus execution) and ack32_ms separately. The latter
-compares 32 individual acknowledgments on the original Store with one group
-on the candidate. Each fresh database holds 1,000 SHA-256 tasks in batches
+measures a group of 32 acknowledgments on both v0.7.1 and
+the candidate. Each fresh database holds 1,000 SHA-256 tasks in batches
 of 64. Concurrent execution uses two workers. WAL appears only on supported
 SQLite builds. Closed file sizes exclude temporary journal and shared memory files.

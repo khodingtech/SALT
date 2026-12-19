@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.2.dev0 (candidate)
+
+- Add an opt-in compact event layout for fresh databases and compare it against v0.7.1.
+
 ## v0.7.1.dev0 (candidate)
 
 - Add atomic grouped acknowledgments, optional local WAL mode and a Store performance comparison.

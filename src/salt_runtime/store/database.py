@@ -8,7 +8,7 @@ import tempfile
 import uuid
 
 from .journal import full_sync, wal_supported
-from .schema import BASE, MIGRATIONS, VERSION
+from .schema import BASE, COMPACT, COMPACT_VERSION, MIGRATIONS, VERSION
 
 
 class StoreError(RuntimeError):
@@ -20,9 +20,13 @@ def _ddl(conn):
                              "WHERE name NOT GLOB 'sqlite_*' AND sql IS NOT NULL"))
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def _expected(version):
     with closing(sqlite3.connect(":memory:")) as model:
+        if version == COMPACT_VERSION:
+            for statement in COMPACT:
+                model.execute(statement)
+            return _ddl(model)
         for statement in BASE:
             model.execute(statement)
         for step in range(1, version + 1):
@@ -33,7 +37,7 @@ def _expected(version):
 
 def _inspect(conn, *, allow_legacy=False):
     version = conn.execute("PRAGMA user_version").fetchone()[0]
-    if version != VERSION and not (allow_legacy and 0 <= version < VERSION):
+    if version not in (VERSION, COMPACT_VERSION) and not (allow_legacy and 0 <= version < VERSION):
         raise StoreError("unsupported database version")
     objects = _ddl(conn)
     expected = _expected(version)
@@ -45,7 +49,10 @@ def _inspect(conn, *, allow_legacy=False):
 def _verify(conn, *, allow_legacy=False):
     if conn.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
         raise StoreError("SQLite integrity check failed")
-    return _inspect(conn, allow_legacy=allow_legacy)
+    version, populated = _inspect(conn, allow_legacy=allow_legacy)
+    if version == COMPACT_VERSION and conn.execute("PRAGMA foreign_key_check").fetchone():
+        raise StoreError("orphaned event")
+    return version, populated
 
 
 def _open(path, mode="ro"):
@@ -71,14 +78,23 @@ def _copy(source, destination, *, allow_legacy=False):
 
 class Store:
     """Opening an existing v0.6 database explicitly opts it into migration."""
-    def __init__(self, database):
+    def __init__(self, database, *, compact=False):
         self.path = Path(database).resolve()
         self.migration_backup = None
         with closing(_open(self.path, "rwc")) as conn, conn:
             full_sync(conn)
             conn.execute("BEGIN IMMEDIATE")
             version, populated = _inspect(conn, allow_legacy=True)
-            if version == VERSION:
+            self.version = version or VERSION
+            if compact and version != COMPACT_VERSION:
+                if populated:
+                    raise StoreError("compact layout requires an empty database")
+                for statement in COMPACT:
+                    conn.execute(statement)
+                conn.execute(f"PRAGMA user_version={COMPACT_VERSION}")
+                self.version = _verify(conn)[0]
+                return
+            if version in (VERSION, COMPACT_VERSION):
                 return
             if populated:
                 target = self.path.with_name(f"{self.path.name}.pre-v{VERSION}-{uuid.uuid4().hex}.db")
@@ -126,6 +142,11 @@ class Store:
         if type(limit) is not int or not 1 <= limit <= 1000:
             raise ValueError("limit must be between 1 and 1000")
         query = "SELECT * FROM salt_events WHERE seq > ?"
+        if self.version == COMPACT_VERSION:
+            query = """SELECT seq, event_id, execution_id, item_index,
+                       'result_committed' AS kind, created_utc, acknowledged_utc
+                       FROM salt_events JOIN salt_executions USING(execution_key)
+                       WHERE seq > ?"""
         args = [after]
         if pending:
             query += " AND acknowledged_utc IS NULL"
