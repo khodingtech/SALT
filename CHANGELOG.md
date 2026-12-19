@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0rc2 (release candidate)
+
+- Reuse verified serial results and avoid redundant concurrent task insertion on resume.
+- Add paired resume benchmarks and repeated recovery checks for growing Store files.
+
 ## 1.0.0rc1 (release candidate)
 
 - Reject malformed serial and concurrent checkpoint rows on resume.

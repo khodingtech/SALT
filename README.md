@@ -4,7 +4,7 @@
 
 ## v1.0 release candidate
 
-[Qualification and known risks](docs/RELEASE-RC1.md) · [Build and test](TESTING.md) · [Recovery](docs/RELIABILITY-GUARANTEES.md)
+[Qualification and known risks](docs/RELEASE-RC2.md) · [Build and test](TESTING.md) · [Recovery](docs/RELIABILITY-GUARANTEES.md)
 
 ## Python SDK
 

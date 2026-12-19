@@ -1,8 +1,8 @@
 # SALT testing
 
-## v1.0 RC1 source and installed package on PowerShell
+## v1.0 RC2 source and installed package on PowerShell
 
-Use the full SDK checkout. Run the 190 source tests, build the wheel
+Use the full SDK checkout. Run the 195 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 
@@ -11,7 +11,7 @@ python -B -m unittest discover -s tests -v
 python benchmark_store.py --size 1000 --rounds 5
 python -m pip wheel . --no-index --no-deps --no-build-isolation -w dist
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==1.0.0rc1
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==1.0.0rc2
 .\.venv\Scripts\python.exe -I tools/check_install.py
 .\.venv\Scripts\python.exe -I tools/check_sdk_install.py
 ```
@@ -138,7 +138,7 @@ Treat a timing difference as workload-specific and repeat noisy comparisons.
 
 Follow the [PowerShell example](docs/FLOW.md) twice and verify all six checkpoints are reused.
 
-## RC1 qualification on PowerShell
+## Release qualification on PowerShell
 
 After the isolated wheel checks above, use a checkout with the two baseline
 commits available. The following commands execute code from those commits.
@@ -159,3 +159,19 @@ python -u benchmark_store_stress.py --size 10000 --delay 0.001
 
 For the extended Linux workload use the same stress command with
 `--size 100000 --delay 0.003`. Check each exit code and keep the JSON report.
+
+## RC2 comparison and repeated recovery on PowerShell
+
+Continue in the same PowerShell session with the temporary directory above.
+Use a trusted checkout and run the commands from its root.
+
+```powershell
+git archive --format=zip -o "$work\rc1.zip" 0b795786ecda91a6c406bc458b5048980500781d
+Expand-Archive "$work\rc1.zip" "$work\rc1"
+python benchmark_resume.py --baseline "$work\rc1" --rounds 8 --size 10000
+python -u benchmark_endurance.py --seconds 360 --size 1000
+```
+
+Windows CI runs six paired trials and a 90-second recovery exercise per
+Python version. Use a local temporary directory with room for both databases
+and snapshots. See [RC2 review](docs/RELEASE-RC2.md) for limits.

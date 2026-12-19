@@ -58,16 +58,21 @@ def initialize(workload, database):
             saved = db.execute(
                 "SELECT idx,input,operation,attempts,status,typeof(result) FROM tasks WHERE job=?",
                 (key,))
+            existing = 0
             for idx, item, operation, attempts, status, kind in saved:
+                existing += 1
                 if (type(idx) is not int or not 0 <= idx < len(job["items"])
                         or item != job["items"][idx] or operation != job["operation"]
                         or type(attempts) is not int or attempts < 0
                         or kind != ("text" if status == "done" else "null")):
                     raise ExecutionError("invalid_state", "invalid task checkpoint")
-            db.executemany(
-                "INSERT OR IGNORE INTO tasks(job,idx,input,operation) VALUES (?,?,?,?)",
-                ((key, i, item, job["operation"]) for i, item in enumerate(job["items"]))
-            )
+            # The primary key and validated index range prove full coverage.
+            # Restarted jobs already have every task, including pending ones.
+            if existing < len(job["items"]):
+                db.executemany(
+                    "INSERT OR IGNORE INTO tasks(job,idx,input,operation) VALUES (?,?,?,?)",
+                    ((key, i, item, job["operation"]) for i, item in enumerate(job["items"]))
+                )
             db.commit()
         except BaseException:
             db.rollback()

@@ -1,4 +1,4 @@
-name: SALT v1.0 RC1 Windows qualification
+name: SALT v1.0 RC2 Windows qualification
 on:
   push:
     branches: [release/v1.0]
@@ -48,7 +48,7 @@ jobs:
           for test, trace in result.errors + result.failures:
               detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
               print(f"::error title={test.id()}::{detail}")
-          sys.exit(int(not result.wasSuccessful() or result.testsRun < 190 or bool(result.skipped)))
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 195 or bool(result.skipped)))
       - name: Run and resume installed Flow pipeline
         shell: python
         run: |
@@ -76,7 +76,7 @@ jobs:
         run: .\.venv\Scripts\python.exe -I tools/check_release.py previous
       - name: Migration and rollback
         run: .\.venv\Scripts\python.exe -I tools/check_store_install.py legacy
-      - name: Compare v0.9 and RC1
+      - name: Compare v0.9 and RC2
         shell: python
         run: |
           import json, subprocess, sys
@@ -86,6 +86,16 @@ jobs:
           print(json.dumps(data))
           results = {case: [round(group[v]["median_s"], 4) for v in ("baseline", "current")]
                      for case, group in data["cases"].items()}
-          print("::notice::v0.9 and RC1 median seconds " + json.dumps(results))
+          print("::notice::v0.9 and RC2 median seconds " + json.dumps(results))
       - name: Concurrent delivery and snapshot recovery
         run: python -u benchmark_store_stress.py --size 10000 --delay 0.001
+      - name: Check out RC1 for resume measurements
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 0b795786ecda91a6c406bc458b5048980500781d
+          path: rc1
+          persist-credentials: false
+      - name: Measure full and partial resume
+        run: python benchmark_resume.py --baseline rc1 --rounds 6
+      - name: Exercise growing Store files and repeated worker crashes
+        run: python -u benchmark_endurance.py --seconds 90 --size 1000

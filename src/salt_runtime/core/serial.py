@@ -39,16 +39,20 @@ def _execute_job(job, database, max_items=None, crash_after=None, batch_size=1,
     with closing(sqlite3.connect(database)) as db:
         full_sync(db)
         db.execute(RESULTS)
-        # Fetch completed indices once; do not recompute completed transforms.
-        completed = set()
-        for idx, kind in db.execute("SELECT idx, typeof(result) FROM results WHERE job=?",
-                                    (fingerprint,)):
-            if type(idx) is not int or not 0 <= idx < len(job["items"]) or kind != "text":
+        # A complete resume can return the validated snapshot directly.
+        read = "SELECT idx, result FROM results WHERE job=? ORDER BY idx"
+        rows = db.execute(read, (fingerprint,)).fetchall()
+        total = len(job["items"])
+        for idx, value in rows:
+            if type(idx) is not int or not 0 <= idx < total or type(value) is not str:
                 raise ExecutionError("invalid_state", "invalid serial checkpoint")
-            completed.add(idx)
+        complete = len(rows) == total
+        completed = set() if complete else {idx for idx, _ in rows}
+        if not complete:
+            rows.clear()
         pending = []
         newly_processed = 0
-        for index, item in enumerate(job["items"]):
+        for index, item in enumerate(() if complete else job["items"]):
             if index in completed:
                 continue
             if max_items is not None and newly_processed >= max_items:
@@ -76,7 +80,8 @@ def _execute_job(job, database, max_items=None, crash_after=None, batch_size=1,
             db.executemany("INSERT OR IGNORE INTO results VALUES (?, ?, ?)", pending)
             db.commit()
             checkpoints += 1
-        rows = db.execute("SELECT idx, result FROM results WHERE job=? ORDER BY idx", (fingerprint,)).fetchall()
+        if not complete:
+            rows = db.execute(read, (fingerprint,)).fetchall()
     return {"execution_id": "serial:" + fingerprint,
             "completed": len(rows), "total": len(job["items"]),
             "newly_processed": newly_processed, "results": [row[1] for row in rows],
