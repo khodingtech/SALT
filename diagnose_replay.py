@@ -46,11 +46,13 @@ def blocked_writer(root, lease):
     store.verify()
 
 
-def observe(root, cycles):
+def observe(root, cycles, control):
     original = runtime.orchestrate
     records = []
 
     def traced(job, db, **kwargs):
+        if control and "inject_first_worker_crash" in kwargs:
+            kwargs.update(lease_seconds=30, heartbeat_interval=7.5)
         report = original(job, db, **kwargs)
         if "inject_first_worker_crash" not in kwargs:
             return report
@@ -78,14 +80,17 @@ def observe(root, cycles):
 
     with patch.object(runtime, "orchestrate", traced):
         for cycle in range(cycles):
+            if control and cycle % 5 == 0:
+                continue
             for compact in (False, True):
                 exercise(root, compact, cycle, 1000)
-    require(len(records) == cycles*2, "missing report")
+    pairs = cycles - (cycles+4)//5 if control else cycles
+    require(pairs > 0 and len(records) == pairs*2, "missing report")
     for compact in (False, True):
         store = Store(root / f"live-{compact}.db")
         store.verify()
         require(not store.events(pending=True), "pending deliveries")
-    notice("unforced timing", dict(jobs=len(records), events=len(records)*1000,
+    notice("default lease control" if control else "unforced timing", dict(jobs=len(records), events=len(records)*1000,
            expected=sum(r["expected"] for r in records),
            replay=sum(r["replay"] for r in records), stale=sum(r["stale"] for r in records),
            heartbeat_failures=sum(r["heartbeat_failures"] for r in records),
@@ -95,11 +100,13 @@ def observe(root, cycles):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cycles", type=int, default=20)
+    parser.add_argument("--control", action="store_true",
+                        help="Only run non-crash cycles with default CLI lease and heartbeat")
     args = parser.parse_args()
     if not 1 <= args.cycles <= 1000:
         parser.error("choose 1 to 1000 cycles")
     notice("environment", [platform.python_version(), sqlite3.sqlite_version])
     with tempfile.TemporaryDirectory() as tmp:
-        for seconds in (2, 5):
+        for seconds in (() if args.control else (2, 5)):
             blocked_writer(Path(tmp), seconds)
-        observe(Path(tmp), args.cycles)
+        observe(Path(tmp), args.cycles, args.control)
