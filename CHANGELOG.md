@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.3.dev0 (candidate)
+
+- Exercise four-worker crash recovery, live acknowledgments, snapshot resume and serial checkpoint costs on both Store layouts.
+
 ## v0.7.2.dev0 (candidate)
 
 - Add an opt-in compact event layout for fresh databases and compare it against v0.7.1.

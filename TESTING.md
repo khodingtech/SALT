@@ -1,8 +1,8 @@
 # SALT testing
 
-## v0.7.2 source and installed package on PowerShell
+## v0.7.3 source and installed package on PowerShell
 
-Use the full Store checkout. Run the 153 source tests, build the wheel
+Use the full Store checkout. Run the 157 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 
@@ -11,7 +11,7 @@ python -B -m unittest discover -s tests -v
 python benchmark_store.py --size 1000 --rounds 5
 python -m pip wheel . --no-index --no-deps --no-build-isolation -w dist
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==0.7.2.dev0
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==0.7.3.dev0
 .\.venv\Scripts\python.exe -I tools/check_install.py
 ```
 
@@ -108,3 +108,27 @@ measures a group of 32 acknowledgments on both v0.7.1 and
 the candidate. Each fresh database holds 1,000 SHA-256 tasks in batches
 of 64. Concurrent execution uses two workers. WAL appears only on supported
 SQLite builds. Closed file sizes exclude temporary journal and shared memory files.
+
+## Store release checks on PowerShell
+
+Run from the repository root on a local disk. The first command mirrors
+Windows CI. The second extends the run with deliberate per-item delays.
+
+```powershell
+python -u benchmark_store_stress.py --size 10000 --delay 0.001
+python -u benchmark_store_stress.py --size 30000 --delay 0.004
+```
+
+Each layout runs four workers with 128-item claims, a five-second lease,
+heartbeats and one injected crash. A consumer acknowledges pages during
+execution and takes a live snapshot. Both the original and restored database
+must produce all expected hashes in order, one event per index, a complete
+delivery set and no pending events. This checks one consumer with a saved
+delivery set. External side effects still require idempotent consumers.
+
+The serial comparison rotates plain, default and compact databases across
+three rounds for each batch size. It reports median seconds for 4,096 hashes
+including result reads and excluding Store setup, verification and delivery.
+Batches of 64 and 256 require 64 and 16 checkpoints respectively. Larger
+batches increase potential recomputation on interruption. No defaults change.
+Treat a timing difference as workload-specific and repeat noisy comparisons.

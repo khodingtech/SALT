@@ -1,4 +1,4 @@
-name: SALT v0.7.2 Windows qualification
+name: SALT v0.7.3 Windows qualification
 on:
   push:
     branches: [store/v0.7]
@@ -47,7 +47,7 @@ jobs:
           for test, trace in result.errors + result.failures:
               detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
               print(f"::error title={test.id()}::{detail}")
-          sys.exit(int(not result.wasSuccessful() or result.testsRun < 153 or bool(result.skipped)))
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 157 or bool(result.skipped)))
       - name: Adaptive execution and resume
         if: "!cancelled()"
         shell: python
@@ -98,6 +98,8 @@ jobs:
           data = json.loads(subprocess.check_output([sys.executable, "benchmark_store_profile.py", "--baseline", "store-baseline", "--rounds", "5"]))
           print(json.dumps(data, indent=2))
           print("::notice::SQLite " + data["sqlite"] + " " + json.dumps(data["summary"], separators=(",", ":")))
+      - name: Stress live delivery, worker replay and snapshot recovery
+        run: python -u benchmark_store_stress.py --size 10000 --delay 0.001
       - name: Reliability benchmark
         if: "!cancelled() && steps.baseline.outcome == 'success'"
         run: python benchmark_reliability.py --baseline baseline/salt_concurrent.py --rounds 5 --cases fixed adaptive crash large --output windows07.json
@@ -113,7 +115,7 @@ jobs:
               r = group["current"]
               b = group["baseline"]
               replay = sum(x.get("replays", 0) for x in r["samples"])
-              lines.append(f"{case} baseline {b['median_s']} s ({b['failures']} failed), v0.7.2 median {r['median_s']} s, {len(r['samples'])} runs, {r['failures']} failures, {replay} replayed claims")
+              lines.append(f"{case} baseline {b['median_s']} s ({b['failures']} failed), v0.7.3 median {r['median_s']} s, {len(r['samples'])} runs, {r['failures']} failures, {replay} replayed claims")
           print("::notice::" + " | ".join(lines))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               for line in lines:
