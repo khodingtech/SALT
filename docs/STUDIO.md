@@ -1,4 +1,4 @@
-# SALT Studio 1.1 preview
+# SALT Studio 1.1.0
 
 Studio runs on the same computer as your browser. Use Python 3.10 or later
 with SQLite. No web framework, external fonts or network connection is required.
@@ -109,7 +109,7 @@ The table lists full step names and progress. History charts show the last
 Run durations include startup and checkpoint reuse. Benchmark bars show
 the median of three fresh trials. Compare like workloads and settings.
 
-For stopped or failed validated runs recorded by dev2, choose **Retry
+For stopped or failed validated runs recorded by Studio 1.1.0 or its dev2 preview, choose **Retry
 unfinished** in History. Studio checks the saved SHA-256 of the source
 bytes, then uses the original worker and batch settings with the current
 database. Completed work is reused where checkpoints exist. Missing

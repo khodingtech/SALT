@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Ship SALT Studio with offline monitoring, workflow diagrams, benchmarks, checkpoint recovery and verified backups.
+- Keep the v1.0 checkpoint format and existing SDK defaults. See [installation and upgrade instructions](docs/RELEASE-1.1.0.md).
+
 ## 1.1.0.dev2 (Studio preview)
 
 - Show live host usage, workflow dependencies and duration charts. Add dark mode and checkpoint retries from History.
