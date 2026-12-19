@@ -1,7 +1,7 @@
-name: SALT v1.1 Studio Windows qualification
+name: SALT Studio and data Windows qualification
 on:
   push:
-    branches: [studio/v1.1]
+    branches: [studio/v1.1, data/v1.2]
 permissions:
   contents: read
 jobs:
@@ -49,7 +49,7 @@ jobs:
           for test, trace in result.errors + result.failures:
               detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
               print(f"::error title={test.id()}::{detail}")
-          sys.exit(int(not result.wasSuccessful() or result.testsRun < 220 or bool(result.skipped)))
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 228 or bool(result.skipped)))
       - name: Run and resume installed Flow pipeline
         shell: python
         run: |

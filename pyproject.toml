@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "khoding-salt-runtime"
-version = "1.1.0"
+version = "1.2.0.dev1"
 description = "Local, recoverable execution of declarative SALT workloads"
 requires-python = ">=3.10"
 readme = "README.md"
 dependencies = []
 
 [project.scripts]
+salt-data = "salt_runtime.data:cli"
 salt-runtime = "salt_runtime.core.concurrent:cli"
 salt-serial = "salt_runtime.core.serial:cli"
 salt-flow = "salt_runtime.flow:cli"

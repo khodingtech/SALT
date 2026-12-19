@@ -366,3 +366,72 @@ function charts(rows) {
     target.append(chart);
   }
 }
+
+let projection, importRevision = 0;
+function clearProjection() {
+  projection = null;
+  el("review").disabled = true;
+  el("sample").replaceChildren();
+  put("selection","");
+  return ++importRevision;
+}
+el("importData").onclick = () => {
+  el("projection").reset();
+  for (const id of ["column","where"]) el(id).replaceChildren();
+  el("equals").disabled = true;
+  clearProjection();
+  el("importer").showModal();
+};
+el("cancelImport").onclick = () => el("importer").close();
+el("importer").onclose = clearProjection;
+
+async function previewImport(reset) {
+  const revision = clearProjection();
+  const file = el("dataset").files[0];
+  if (reset) {
+    for (const id of ["column","where"]) el(id).replaceChildren();
+    el("equals").value = "";
+  }
+  const where = el("where").value;
+  el("equals").disabled = !where;
+  if (!file) return;
+  if (file.size > 262144) return put("selection","Use salt-data for files over 256 KiB.");
+  put("selection","Reading dataset…");
+  try {
+    const content = await new Promise((resolve,reject)=>{
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = () => reject(new Error("Could not read this file."));
+      reader.readAsDataURL(file);
+    });
+    if (revision !== importRevision) return;
+    const result = await api("/project",{kind:file.name.split(".").pop().toLowerCase(),
+      content, operation:el("operation").value, column:el("column").value || null,
+      where:where || null, equals:where ? el("equals").value : null});
+    if (revision !== importRevision) return;
+    if (!el("column").options.length) {
+      el("column").replaceChildren(...result.fields.map(n=>new Option(n,n)));
+      el("where").replaceChildren(new Option("All rows",""),...result.fields.map(n=>new Option(n,n)));
+    }
+    put("selection",result.selected+" of "+result.rows+" rows selected · First 10 inputs");
+    const items = JSON.parse(result.source).items;
+    table(["#","Input"],items.slice(0,10).map((item,i)=>[i+1,item]),"sample");
+    projection = result.source;
+    el("review").disabled = !items.length;
+  } catch(e) {
+    if (revision === importRevision) put("selection",e.message);
+  }
+}
+el("dataset").onchange = () => previewImport(true);
+for (const id of ["column","operation","where","equals"]) {
+  el(id).oninput = () => previewImport(false);
+}
+el("projection").onsubmit = event => {
+  event.preventDefault();
+  if (!projection) return;
+  el("filename").value = "imported.slt";
+  el("source").value = projection;
+  put("issue","");
+  el("importer").close();
+  el("editor").showModal();
+};

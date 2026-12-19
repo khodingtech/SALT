@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0.dev1
+
+- Add bounded CSV and JSON import, exact-match filtering and column selection through Studio and salt-data. See [Data import](docs/DATA.md).
+
 ## 1.1.0
 
 - Ship SALT Studio with offline monitoring, workflow diagrams, benchmarks, checkpoint recovery and verified backups.

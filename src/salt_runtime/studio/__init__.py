@@ -1,5 +1,9 @@
 """Loopback-only SALT Studio. No third-party assets or network services."""
 import argparse
+import base64
+import binascii
+from ..data import project
+from .workspace import EDITOR_BYTES
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -52,11 +56,24 @@ class Handler(BaseHTTPRequestHandler):
         model = self.server.model
         try:
             size = int(self.headers.get("Content-Length", "-1"))
-            if not 0 <= size <= (1600000 if self.path == "/save" else 4096):
+            limit = {"/save": 1600000, "/project": 400000}.get(self.path, 4096)
+            if not 0 <= size <= limit:
                 raise ValueError
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
                 raise ValueError
+            if self.path == "/project":
+                try:
+                    raw = base64.b64decode(data["content"], validate=True)
+                except (binascii.Error, ValueError):
+                    raise InvalidWorkload("Invalid file encoding.") from None
+                if len(raw) > EDITOR_BYTES:
+                    raise InvalidWorkload("Studio imports support up to 256 KiB.")
+                result = project(raw, data["kind"], data.get("column"), data["operation"],
+                                 data.get("where"), data.get("equals"))
+                if len(result["source"].encode()) > EDITOR_BYTES:
+                    raise InvalidWorkload("Workload exceeds editor limit. Use salt-data.")
+                return self.send(200, result)
             if self.path == "/view":
                 return self.send(200, model.view(data.get("offset", 0)))
             if self.path == "/edit":

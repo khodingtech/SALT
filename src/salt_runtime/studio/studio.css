@@ -74,3 +74,7 @@ meter{width:92px}
 .dark button[aria-pressed=true]{color:var(--teal);border-bottom-color:var(--teal)}
 @media(max-width:540px){header small,header strong span{display:none}header .line{gap:6px}.resources{gap:6px}meter{width:56px}}
 .dark td{border-color:var(--line)}
+#sample{max-height:185px;overflow:auto;margin-bottom:16px}
+#sample td,#sample th{padding:8px 12px}
+#projection .pair>div{min-width:0}
+@media(max-width:460px){#launcher h2{font-size:15px}#launcher .line{gap:6px}}

@@ -17,6 +17,11 @@ def check():
     with tempfile.TemporaryDirectory() as folder:
         for name in ("hello.slt", "hello.flow.json"):
             shutil.copyfile(examples / name, Path(folder) / name)
+        importer = exe.with_name("salt-data"+exe.suffix)
+        subprocess.run([str(importer), str(examples/"shops.csv"), "--column", "shop",
+                        "--operation", "uppercase", "--out", "shops.slt"],
+                       cwd=folder, check=True, timeout=15)
+        assert json.loads((Path(folder)/"shops.slt").read_bytes())["items"][-1] == "Bakery, East"
         # Invoke the installed entry point in-process on Windows to avoid leaving
         # a launcher child behind when the test tears down the server.
         assert exe.exists()
@@ -59,6 +64,8 @@ def check():
                                 assert all(s["newly_processed"] == 0 for s in state["steps"].values())
                             else:
                                 assert state["new"] == 0
+                preview = call("/project", dict(kind="csv", content="YQp4", operation="uppercase"))
+                assert json.loads(preview["source"])["items"] == ["x"]
                 text = call("/edit", {"name": "hello.slt"})["text"]
                 call("/save", {"name": "copy.slt", "text": text})
                 assert call("/edit", {"name": "copy.slt"})["text"] == text

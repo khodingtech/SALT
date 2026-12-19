@@ -4,7 +4,7 @@
 <body>
 <header><div class="wrap line">
 <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path fill="#78eac9" d="M20 1 39 11 20 21 1 11Z"/><path d="m2 20 18 10 18-10M2 29l18 10 18-10" stroke="#78eac9" stroke-width="3" fill="none"/></svg>
-<strong>SALT <span>Studio</span></strong><small>1.1</small>
+<strong>SALT <span>Studio</span></strong><small>1.2 dev</small>
 <span class="push" id="connection">Connecting</span><button id="theme">Dark mode</button></div></header>
 <main class="wrap">
 <div class="line title"><h1>Execution workspace</h1><span id="disk" class="push"></span></div>
@@ -12,7 +12,7 @@
 <div id="alert" role="alert" hidden></div>
 <div class="grid">
 <form id="launcher">
-<div class="line"><h2>Run configuration</h2><button type="button" class="push link" id="create">+ New</button></div>
+<div class="line"><h2>Run configuration</h2><button type="button" class="push link" id="importData">Import</button><button type="button" class="link" id="create">+ New</button></div>
 <div class="line field"><label for="file">Workload</label><button type="button" id="edit" class="push link" disabled>Edit copy</button></div><select id="file" required></select>
 <p id="hint"></p>
 <div class="pair"><div><label for="workers" id="workerLabel">Workers</label><input type="number" id="workers" min="1" max="8" value="2" required></div>
@@ -42,6 +42,17 @@
 </section>
 <footer>KHODING TECHNOLOGIES　 /　 SALT RUNTIME</footer>
 </main>
+<dialog id="importer"><form id="projection">
+<div class="line"><h2>Import data</h2><button type="button" class="push link" id="cancelImport">Close</button></div>
+<p>Choose a local CSV or JSON file up to 256 KiB. Only the selected values go into your workload.</p>
+<label for="dataset">Dataset</label><input id="dataset" type="file" accept=".csv,.json" required>
+<div class="pair"><div><label for="column">Use column</label><select id="column"></select></div>
+<div><label for="operation">Operation</label><select id="operation"><option value="uppercase">Uppercase</option><option value="sha256">SHA-256</option></select></div></div>
+<div class="pair"><div><label for="where">Filter by</label><select id="where"></select></div>
+<div><label for="equals">Exact value</label><input id="equals" disabled></div></div>
+<p id="selection" role="status"></p><div id="sample"></div>
+<button class="primary" id="review" disabled>Review workload</button>
+</form></dialog>
 <dialog id="editor"><form id="save">
 <div class="line"><h2>Workload editor</h2><button class="push link" type="button" id="close">Close</button></div>
 <label for="filename">New filename</label>
