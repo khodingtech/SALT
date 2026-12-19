@@ -1,4 +1,4 @@
-"""SALT v0.7.0.dev0: SQLite-backed, multi-process task claims and lease recovery.
+"""SALT v0.7.1.dev0: SQLite-backed, multi-process task claims and lease recovery.
 
 Only deterministic, side-effect-free operations are supported. Claims are leases,
 not a promise of exactly-once computation.
@@ -21,6 +21,7 @@ from ..errors import ExecutionError, cli_error
 from ..shield.validation import (MAX_ITEMS, MAX_WORKERS, OPERATIONS, duration,
                              integer, load_job, worker_limits)
 
+from ..store.journal import full_sync
 from ..store.schema import SCHEMA
 
 
@@ -42,6 +43,7 @@ class WorkerConnection(sqlite3.Connection):
 def connect(path, factory=sqlite3.Connection):
     db = sqlite3.connect(str(path), timeout=30, isolation_level=None, factory=factory)
     db.execute("PRAGMA busy_timeout=30000")
+    full_sync(db)
     return db
 
 def initialize(workload, database):
@@ -561,7 +563,7 @@ def orchestrate(workload, database, workers=2, lease_seconds=30,
                 p.communicate()
 
 def main():
-    parser = argparse.ArgumentParser(description="SALT v0.7.0.dev0 concurrent execution")
+    parser = argparse.ArgumentParser(description="SALT v0.7.1.dev0 concurrent execution")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
     run.add_argument("workload")

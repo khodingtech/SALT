@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.1.dev0 (candidate)
+
+- Add atomic grouped acknowledgments, optional local WAL mode and a Store performance comparison.
+
 ## v0.7.0.dev0 (local review)
 
 - Add stable execution_id to serial and concurrent reports.

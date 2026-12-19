@@ -7,6 +7,7 @@ import sqlite3
 import tempfile
 import uuid
 
+from .journal import full_sync, wal_supported
 from .schema import BASE, MIGRATIONS, VERSION
 
 
@@ -74,6 +75,7 @@ class Store:
         self.path = Path(database).resolve()
         self.migration_backup = None
         with closing(_open(self.path, "rwc")) as conn, conn:
+            full_sync(conn)
             conn.execute("BEGIN IMMEDIATE")
             version, populated = _inspect(conn, allow_legacy=True)
             if version == VERSION:
@@ -88,6 +90,21 @@ class Store:
                     conn.execute(statement)
                 conn.execute(f"PRAGMA user_version={step}")
             _verify(conn)
+
+    def configure_journal(self, mode):
+        """Change persistent journal mode with other clients stopped."""
+        if mode not in ("wal", "delete"):
+            raise ValueError("journal mode must be wal or delete")
+        if mode == "wal" and not wal_supported():
+            raise StoreError("WAL requires SQLite 3.51.3 or later")
+        with closing(_open(self.path, "rw")) as conn:
+            _inspect(conn)
+            full_sync(conn)
+            pragma = "PRAGMA journal_mode=WAL" if mode == "wal" else "PRAGMA journal_mode=DELETE"
+            actual = conn.execute(pragma).fetchone()[0]
+            if actual != mode:
+                raise StoreError("SQLite did not switch journal mode")
+            return actual
 
     def verify(self):
         """Check SQLite integrity and expected schema. Return the version."""
@@ -121,11 +138,34 @@ class Store:
 
     def acknowledge(self, event_id):
         """True only for the first acknowledgment. Reject unknown IDs."""
+        return bool(self.acknowledge_many([event_id]))
+
+    def acknowledge_many(self, event_ids):
+        """Mark up to 1,000 deliveries atomically. Return newly acknowledged count."""
+        if isinstance(event_ids, (str, bytes)):
+            raise ValueError("expected a collection of event IDs")
+        unique = set()
+        for i, event_id in enumerate(event_ids):
+            if i >= 1000 or not isinstance(event_id, str) or len(event_id) > 128:
+                raise ValueError("invalid acknowledgment batch")
+            unique.add(event_id)
+        if not unique:
+            return 0
+        ids = sorted(unique)
+        count = 0
         with closing(_open(self.path, "rw")) as conn, conn:
-            changed = conn.execute("UPDATE salt_events SET acknowledged_utc=CURRENT_TIMESTAMP "
-                                   "WHERE event_id=? AND acknowledged_utc IS NULL", (event_id,))
-            if changed.rowcount:
-                return True
-            if not conn.execute("SELECT 1 FROM salt_events WHERE event_id=?", (event_id,)).fetchone():
-                raise KeyError("unknown event")
-            return False
+            full_sync(conn)
+            conn.execute("BEGIN IMMEDIATE")
+            # Legacy SQLite builds permit as few as 999 parameters.
+            for start in range(0, len(ids), 500):
+                chunk = ids[start:start + 500]
+                marks = ",".join("?" for _ in chunk)
+                predicate = f"event_id IN ({marks})"
+                found = conn.execute("SELECT count(*) FROM salt_events WHERE " + predicate,
+                                     chunk).fetchone()[0]
+                if found != len(chunk):
+                    raise KeyError("unknown event")
+                count += conn.execute(
+                    "UPDATE salt_events SET acknowledged_utc=CURRENT_TIMESTAMP "
+                    "WHERE acknowledged_utc IS NULL AND " + predicate, chunk).rowcount
+        return count

@@ -76,3 +76,32 @@ ten restored outboxes passed on Linux Python 3.12.14.
 
 The storage increase includes the extra schema, events and indexes.
 These small runs do not establish performance on Windows or sustained use.
+
+## v0.7.1 performance options
+
+After successful delivery, call `store.acknowledge_many(event_ids)` with up
+to 1,000 IDs. One transaction marks the group and returns the number newly
+acknowledged. Repeated IDs are harmless. An unknown ID raises KeyError and
+rolls back the group. Acknowledgment retains event history. Consumers must
+still tolerate redelivery if interrupted before the acknowledgment commits.
+
+For a local disk on one machine, stop all other database clients before
+calling `store.configure_journal("wal")`. Use SQLite 3.51.3 or newer on
+every client. SALT checks this conservative minimum when enabling WAL due
+to the [SQLite WAL reset bug](https://sqlite.org/wal.html#walreset).
+WAL persists across opens. Avoid network shares and allow room for the
+-wal and -shm files. Use Store snapshots for portable backups. To revert,
+stop other clients and call `store.configure_journal("delete")`. SALT
+keeps writer synchronization at FULL or stronger.
+
+Five Linux rounds with SQLite 3.53.1 measured median times in milliseconds.
+
+| Mode | v0.7 total | Candidate total | Candidate WAL total | 32 single acks | Group of 32, default |
+|---|---:|---:|---:|---:|---:|
+| Serial | 46.676 | 40.053 | 38.501 | 58.866 | 2.037 |
+| Concurrent | 162.899 | 162.708 | 118.780 | 48.901 | 2.486 |
+
+Acknowledgments are timed separately. Store added 332 KiB per fresh
+1,000-task database in both engines across all Store profiles. The
+uniqueness indexes remain in place. These observations are specific to
+this host and workload. See [testing instructions](../TESTING.md).

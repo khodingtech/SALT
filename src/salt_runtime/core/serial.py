@@ -8,6 +8,7 @@ import time
 import sys
 
 from ..shield.validation import OPERATIONS, load_job, integer, duration, MAX_ITEMS
+from ..store.journal import full_sync
 from ..store.schema import RESULTS
 from .operations import identity, resolve
 from ..errors import cli_error
@@ -30,6 +31,7 @@ def execute(path, database="salt.db", max_items=None, crash_after=None, batch_si
     ceiling = min(MAX_ITEMS, max(1, max_replay)) if adaptive else batch_size
     current_batch = min(batch_size, ceiling)
     with closing(sqlite3.connect(database)) as db:
+        full_sync(db)
         db.execute(RESULTS)
         # Fetch completed indices once; do not recompute completed transforms.
         completed = {row[0] for row in db.execute("SELECT idx FROM results WHERE job=?", (fingerprint,))}
