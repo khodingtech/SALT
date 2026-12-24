@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 from tools import salt_rag
+from tools import _salt_rag_core, _salt_rag_index, _salt_rag_ollama
 
 
 class SaltRagPrototypeTests(unittest.TestCase):
@@ -73,7 +74,7 @@ class SaltRagPrototypeTests(unittest.TestCase):
     def test_directory_entry_cap_skips_oversized_directory(self) -> None:
         self.put("one.md", "alpha")
         self.put("two.md", "beta")
-        with mock.patch.object(salt_rag, "MAX_ENTRIES_PER_DIRECTORY", 1):
+        with mock.patch.object(_salt_rag_core, "MAX_ENTRIES_PER_DIRECTORY", 1):
             report = salt_rag.index_documents(self.docs, self.db)
         self.assertEqual(report.indexed_files, 0)
         self.assertEqual(report.skipped_files, 1)
@@ -121,7 +122,7 @@ class SaltRagPrototypeTests(unittest.TestCase):
         def make_failing(path: Path) -> FailingConnection:
             return FailingConnection(actual_connect(path, timeout=5.0))
 
-        with mock.patch.object(salt_rag, "_connect", side_effect=lambda path: make_failing(path)):
+        with mock.patch.object(_salt_rag_index, "connect", side_effect=lambda path: make_failing(path)):
             with self.assertRaisesRegex(sqlite3.OperationalError, "simulated"):
                 salt_rag.index_documents(self.docs, self.db)
         self.assertEqual(salt_rag.search(self.db, "original citation")[0].text, "original citation text")
@@ -139,7 +140,7 @@ class SaltRagPrototypeTests(unittest.TestCase):
             calls.append((url, data, timeout, cap))
             return responses.pop(0)
 
-        with mock.patch.object(salt_rag, "_local_json", side_effect=fake_request):
+        with mock.patch.object(_salt_rag_ollama, "local_json", side_effect=fake_request):
             answer = salt_rag.generate_local_answer(
                 "What is avoided?", [hit], "testmodel:latest", "http://127.0.0.1:11434", timeout=3
             )
@@ -155,7 +156,7 @@ class SaltRagPrototypeTests(unittest.TestCase):
 
     def test_model_absence_and_non_loopback_fail_before_generation(self) -> None:
         hit = salt_rag.Hit("doc.md", 1, 1, "source", 1.0)
-        with mock.patch.object(salt_rag, "_local_json", return_value={"models": []}) as call:
+        with mock.patch.object(_salt_rag_ollama, "local_json", return_value={"models": []}) as call:
             with self.assertRaisesRegex(salt_rag.RagError, "not already present"):
                 salt_rag.generate_local_answer("question", [hit], "missing")
             self.assertEqual(call.call_count, 1)  # /api/tags only; no pull or generate
