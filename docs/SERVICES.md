@@ -5,7 +5,7 @@ systems that collect data from equipment. The host product owns its user
 interface and business rules. SALT can save the product's state, hold events
 until a consumer is ready and resume supported work after interruptions.
 
-**Preview 1.1.0+services.1** builds on the Ask SALT experiment. It runs on
+**Preview 1.1.0+services.2** builds on the Ask SALT experiment. It runs on
 a single trusted computer with Python 3.10+ and SQLite. It needs no cloud
 account, GPU, running Studio window or third-party Python runtime packages.
 Node.js is optional for the JavaScript example. Studio remains the local
@@ -26,6 +26,7 @@ closed. Each can use one service independently.
 | Validate job files and link workflow steps | validate, jobs.run, flow | Separate salt-sdk command |
 | Verify or back up a job database | jobs.open_store | Python only |
 | Ask a question about SALT | ask | ask |
+| Import a CSV and inspect rejected records | data.import_csv, data.rows, data.issues, data.status | Same methods |
 | List local bridge methods | catalog | catalog |
 
 ## Two-minute demo from the project folder
@@ -61,7 +62,7 @@ directory holding the wheel. The virtual environment keeps the preview separate.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.1-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.2-py3-none-any.whl
 ```
 
 Or build a wheel from this branch with setuptools 64+ and wheel available.
@@ -122,9 +123,9 @@ no HTTP endpoint, browser sandbox integration, credentials or remote access.
 ## Operating rules
 
 - Use a separate folder per application. A folder is an organisational boundary.
-  The operating system controls access. Both databases contain plaintext.
+  The operating system controls access. These databases contain plaintext.
 - app.db stores state and application messages. jobs.db holds SALT execution
-  results. The two files do not share transactions. The Store API and Studio
+  results. data.db holds CSV records and progress. These files do not share transactions. The Store API and Studio
   backups cover runtime data only. Stop all writers before copying a folder.
 - Each event ID is unique across the application folder. A retry with the same
   topic, ID and payload reuses the first receipt. Different contents raise
@@ -153,7 +154,7 @@ a working example before adding it to the catalogue.
 
 | Proposed next step | Evidence needed before shipping |
 | --- | --- |
-| More data tools | Validate and transform a real CSV import with row-level errors and restart checks |
+| More data tools | Pilot the CSV importer with anonymised supplier files and measure rejected rows |
 | Device adapters | Read a documented device export and prove that disconnects and duplicates are handled |
 | Event retention | Bound disk growth while preserving a declared replay window |
 | Cross-device sync | Show explicit pairing, conflict resolution and recovery after an offline period |
@@ -168,3 +169,9 @@ interpreter with the wheel installed. Omit --node for Python-only validation.
 python -B -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe -I tools/check_services_install.py --node
 ```
+
+### Data preview update
+
+[The CSV importer](DATA.md) adds a third, independent local file, data.db.
+It handles typed, insert-only datasets and resumable imports. The CSV example
+uses shop stock. It can also import other data with a stable text identifier.

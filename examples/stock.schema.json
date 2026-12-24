@@ -1,0 +1,6 @@
+{
+  "sku": "text",
+  "item": "text",
+  "quantity": "uint",
+  "price": "money"
+}

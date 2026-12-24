@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from ..sdk import Client, validate
+from .data import Data
 from .storage import ConflictError, Events, State
 
 __all__ = ["SALT", "ConflictError"]
@@ -14,6 +15,7 @@ class SALT:
         if not folder:
             raise ValueError("Choose a private application folder.")
         self.folder = Path(folder).absolute()
+        self.data = Data(self.folder / "data.db")
         self.state = State(self.folder / "app.db")
         self.events = Events(self.folder / "app.db")
 
@@ -39,6 +41,10 @@ class SALT:
         """Describe local methods that are also callable through the JSON bridge."""
         return {
             "catalog": "List available bridge methods.",
+            "data.import_csv": "Validate CSV text and resume an insert-only import.",
+            "data.status": "Read a saved import report by import ID.",
+            "data.rows": "Page through accepted records in one dataset.",
+            "data.issues": "Page through row errors for one import.",
             "state.get": "Read a JSON value and version by key.",
             "state.put": "Save a JSON value, optionally checking its version.",
             "events.publish": "Record an event with a stable ID.",

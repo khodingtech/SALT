@@ -21,6 +21,10 @@ def dispatch(app, request):
     # Keep filesystem paths, Store migration and arbitrary attributes out of requests.
     routes = {
         "catalog": app.catalog,
+        "data.import_csv": app.data.import_csv,
+        "data.rows": app.data.rows,
+        "data.status": app.data.status,
+        "data.issues": app.data.issues,
         "state.get": app.state.get,
         "state.put": app.state.put,
         "events.publish": app.events.publish,

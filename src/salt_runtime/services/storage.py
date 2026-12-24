@@ -73,7 +73,7 @@ def _encode(value):
 
 
 @contextmanager
-def _session(path, *, write=False):
+def _session(path, *, write=False, application=APP_ID, schema=DDL):
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path, timeout=5)) as conn:
         conn.row_factory = sqlite3.Row
@@ -92,12 +92,12 @@ def _session(path, *, write=False):
                 if (app, version) == (0, 0):
                     if conn.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
                         raise sqlite3.DatabaseError("Unrelated database.")
-                    for statement in DDL:
+                    for statement in schema:
                         conn.execute(statement)
-                    conn.execute(f"PRAGMA application_id={APP_ID}")
+                    conn.execute(f"PRAGMA application_id={application}")
                     conn.execute("PRAGMA user_version=1")
-                    app, version = APP_ID, 1
-            if (app, version) != (APP_ID, 1):
+                    app, version = application, 1
+            if (app, version) != (application, 1):
                 raise sqlite3.DatabaseError("Unrecognized SALT application database.")
             yield conn
 

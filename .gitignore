@@ -13,3 +13,6 @@ dist/
 demo-data/
 demo-shop/
 .venv-services/
+
+.venv-data/
+shop-data/

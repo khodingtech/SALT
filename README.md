@@ -80,3 +80,10 @@ Open **Ask SALT** in local Studio or run
 `python salt_ask.py "How do I resume after load shedding?"`.
 This optional documentation assistant runs on the CPU with bundled weights.
 See [training, evaluation and limitations](docs/ASK.md).
+
+## SALT Data preview
+
+Use SALT inside another app to save settings, queue device readings and import
+CSV records offline. Run `python salt_data.py demo` to see a shop stock file
+pause, resume and report duplicate or invalid entries. See the
+[application library](docs/SERVICES.md) and [CSV guide](docs/DATA.md).
