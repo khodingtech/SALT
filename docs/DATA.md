@@ -99,8 +99,9 @@ python salt_data.py issues --folder demo-data --import-id YOUR_IMPORT_ID
   key_conflict and never overwrite existing rows. This is an insert-only
   staging service. Stock adjustments require separate business logic.
 - Replay with the identical text, dataset, key and schema. The fingerprint
-  ignores an initial BOM and schema map ordering. Changes to line endings or
-  file contents produce another import. Correcting rejected rows and importing
+  ignores an initial BOM and schema map ordering. CRLF and CR are converted
+  to LF throughout, including quoted fields. Other changes to file contents
+  produce another import. Correcting rejected rows and importing
   the file again can add new keys. Previous reports remain available.
 - Counts are cumulative for the import except newly_processed and batches,
   which describe this call. A complete report can include rejected rows.

@@ -55,10 +55,11 @@ def _reader(text):
 def _inspect(text, schema):
     if type(text) is not str or len(text) > MAX_FILE or "\x00" in text:
         raise ValueError("Expected UTF-8 CSV text without NUL characters.")
-    text = text.removeprefix("\ufeff")
-    raw = text.encode("utf-8")
-    if len(raw) > MAX_FILE:
+    if len(text.encode("utf-8")) > MAX_FILE:
         raise ValueError("CSV exceeds 2 MiB.")
+    # Windows checkouts and text readers can use different newline conventions.
+    # Parse and fingerprint the same canonical text, including quoted cells.
+    text = text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     reader = _reader(text)
     header = [s.strip() for s in next(reader, [])]
     if len(header) != len(schema) or set(header) != set(schema):
@@ -70,7 +71,7 @@ def _inspect(text, schema):
             raise ValueError("CSV exceeds 50,000 data records.")
     if not total:
         raise ValueError("No data records found.")
-    return header, raw, total
+    return header, text, total
 
 
 def _value(value, kind):
@@ -144,11 +145,11 @@ class Data:
             integer("max_batches", max_batches, high=MAX_RECORDS)
         spec = _definition(dataset, key, schema)
         schema = schema.copy()
-        header, raw, total = _inspect(text, schema)
+        header, text, total = _inspect(text, schema)
         digest = sha256(_encode([dataset, spec]).encode())
-        digest.update(raw)
+        digest.update(text.encode("utf-8"))
         import_id = digest.hexdigest()
-        reader = _reader(text.removeprefix("\ufeff"))
+        reader = _reader(text)
         next(reader)
         cursor = new = batches = 0
         while True:

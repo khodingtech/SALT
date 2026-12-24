@@ -45,6 +45,15 @@ class DataTests(unittest.TestCase):
         self.assertEqual(self.data.status(first["import_id"])["processed"], 7)
         self.assertIsNone(self.data.status("unknown"))
 
+    def test_cross_platform_newlines_share_checkpoints(self):
+        sample = STOCK.replace("Paint", '"White\nPaint"')
+        first = self.load(sample.replace("\n", "\r\n"), batch_size=2, max_batches=1)
+        second = self.load(sample)
+        self.assertEqual(first["import_id"], second["import_id"])
+        self.assertEqual(second["newly_processed"], 5)
+        self.assertEqual(self.load(sample.replace("\n", "\r"))["newly_processed"], 0)
+        self.assertEqual(self.data.rows("stock")[0]["values"]["item"], "White\nPaint")
+
     def test_paging_and_conflicts(self):
         report = self.load()
         first = self.data.rows("stock", limit=2)
