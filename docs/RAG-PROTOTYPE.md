@@ -2,7 +2,10 @@
 
 This prototype is intentionally outside SALT's operation registry and does not change
 job-runner behavior. It uses only Python's standard library and its own SQLite file;
-it does not train or update a model.
+it does not train or update a model. The `tools/salt_rag.py` facade keeps the documented
+script CLI and `from tools import salt_rag` imports; implementation is divided between
+`tools/_salt_rag_core.py`, `_salt_rag_index.py`, `_salt_rag_search.py`, and
+`_salt_rag_ollama.py` so each source file remains small enough for repository tooling.
 
 From the repository root:
 
