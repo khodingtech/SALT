@@ -144,18 +144,35 @@ class Events:
 
     def publish(self, topic, event_id, payload):
         """Reuse the same ID and payload on retry, including after acknowledgement."""
-        _name(topic)
-        _name(event_id)
-        encoded = _encode(payload)
+        return self.publish_many([dict(topic=topic, event_id=event_id, payload=payload)])[0]
+
+    def publish_many(self, events):
+        """Validate up front and commit one bounded batch, including retries, atomically."""
+        if not isinstance(events, list) or not 1 <= len(events) <= 1000:
+            raise ValueError("Supply 1 to 1,000 events.")
+        rows = []
+        size = 0
+        for event in events:
+            if type(event) is not dict or set(event) != {"topic", "event_id", "payload"}:
+                raise ValueError("Expected topic, event_id and payload.")
+            encoded = _encode(event["payload"])
+            size += len(encoded.encode())
+            if size > 4 * 1024**2:
+                raise ValueError("Combined payloads exceed 4 MiB.")
+            rows.append((_name(event["event_id"]), _name(event["topic"]), encoded))
+        receipts = []
         with _session(self._path, write=True) as db:
-            old = db.execute("SELECT * FROM events WHERE event_id=?", (event_id,)).fetchone()
-            if old is not None:
-                if old["topic"] != topic or old["payload"] != encoded:
-                    raise ConflictError("This ID belongs to a different event.")
-                return dict(sequence=old["sequence"], created=False)
-            cursor = db.execute("INSERT INTO events(event_id,topic,payload) VALUES(?,?,?)",
-                                (event_id, topic, encoded))
-            return dict(sequence=cursor.lastrowid, created=True)
+            for event_id, topic, encoded in rows:
+                old = db.execute("SELECT * FROM events WHERE event_id=?", (event_id,)).fetchone()
+                if old is not None:
+                    if old["topic"] != topic or old["payload"] != encoded:
+                        raise ConflictError("This ID belongs to a different event.")
+                    receipts.append(dict(sequence=old["sequence"], created=False))
+                else:
+                    cursor = db.execute("INSERT INTO events(event_id,topic,payload) VALUES(?,?,?)",
+                                        (event_id, topic, encoded))
+                    receipts.append(dict(sequence=cursor.lastrowid, created=True))
+        return receipts
 
     def pending(self, *, topic=None, limit=10):
         """Read a bounded batch without reserving or removing anything."""

@@ -9,11 +9,11 @@ __all__ = ["execute", "orchestrate", "load_job", "OPERATIONS",
            "ExecutionError", "InvalidWorkload"]
 
 # Load optional integration APIs only for applications requesting them.
-__all__.extend(["SALT", "ConflictError"])
+__all__.extend(["SALT", "ConflictError", "Connect"])
 
 
 def __getattr__(name):
-    if name in ("SALT", "ConflictError"):
+    if name in ("SALT", "ConflictError", "Connect"):
         from . import services
         return getattr(services, name)
     raise AttributeError(name)

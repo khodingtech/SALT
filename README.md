@@ -87,3 +87,10 @@ Use SALT inside another app to save settings, queue device readings and import
 CSV records offline. Run `python salt_data.py demo` to see a shop stock file
 pause, resume and report duplicate or invalid entries. See the
 [application library](docs/SERVICES.md) and [CSV guide](docs/DATA.md).
+
+## SALT Monitor and Connect preview
+
+Build local Python or Node products on reusable SALT services.
+Run `python salt_kit.py demo` in this checkout to analyse shop stock, relay an
+alert and retrieve a cited answer from a handbook. The [platform guide](docs/PLATFORM.md)
+covers project generation, health checks, integration, batching and offline embeddings.

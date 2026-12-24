@@ -4,11 +4,20 @@ import { resolve } from "node:path";
 
 export function connect(folder, { python = "python", script } = {}) {
   if (typeof folder !== "string" || !folder) throw new TypeError("Folder required");
+  return client(["--folder", resolve(folder)], python, script);
+}
+
+export function connectProject(project, product, { python = "python", script } = {}) {
+  if (typeof product !== "string" || !product) throw new TypeError("Product required");
+  return client(["--project", resolve(project), "--product", product], python, script);
+}
+
+function client(selection, python, script) {
   const entry = script ? [resolve(script)] : ["-I", "-m", "salt_runtime.services.bridge"];
-  const args = [...entry, "--folder", resolve(folder)];
-  return function call(method, params = {}) {
+  const args = [...entry, ...selection];
+  function send(message) {
     return new Promise((accept, reject) => {
-      const request = Buffer.from(JSON.stringify({ method, params }, (_, value) => {
+      const request = Buffer.from(JSON.stringify(message, (_, value) => {
         if (typeof value === "number" &&
             (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER)) {
           throw new RangeError("Invalid JSON number");
@@ -40,4 +49,7 @@ export function connect(folder, { python = "python", script } = {}) {
       child.stdin.end(request);
     });
   };
+  const call = (method, params = {}) => send({ method, params });
+  call.batch = requests => send({ batch: requests });
+  return call;
 }

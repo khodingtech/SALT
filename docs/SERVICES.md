@@ -5,7 +5,7 @@ systems that collect data from equipment. The host product owns its user
 interface and business rules. SALT can save the product's state, hold events
 until a consumer is ready and resume supported work after interruptions.
 
-**Preview 1.1.0+services.2** builds on the Ask SALT experiment. It runs on
+**Preview 1.1.0+services.3** builds on the Ask SALT experiment. It runs on
 a single trusted computer with Python 3.10+ and SQLite. It needs no cloud
 account, GPU, running Studio window or third-party Python runtime packages.
 Node.js is optional for the JavaScript example. Studio remains the local
@@ -62,7 +62,7 @@ directory holding the wheel. The virtual environment keeps the preview separate.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.2-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.3-py3-none-any.whl
 ```
 
 Or build a wheel from this branch with setuptools 64+ and wheel available.
@@ -175,3 +175,8 @@ python -B -m unittest discover -s tests -v
 [The CSV importer](DATA.md) adds a third, independent local file, data.db.
 It handles typed, insert-only datasets and resumable imports. The CSV example
 uses shop stock. It can also import other data with a stable text identifier.
+
+## Monitor and Connect preview
+
+See [the platform guide](PLATFORM.md) for named products, batch requests,
+one-way event relay, monitoring, data analysis and the new knowledge.db file.

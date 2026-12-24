@@ -30,10 +30,32 @@ def main():
         progress = call("data.import_csv", dataset="store", key="id", schema={"id": "text"},
                         text="id\n01\n02", batch_size=1, max_batches=1)
         assert progress["processed"] == 1 and not progress["complete"]
+        kit = exe.with_name("salt-kit" + exe.suffix)
+        def run_kit(*args):
+            return subprocess.check_output([str(kit), *args], cwd=tmp, timeout=25)
+
+        assert json.loads(run_kit("demo", "--json"))["delivery"]["created"] == 1
+        run_kit("init", "starter")
+        project = Path(tmp) / "starter"
+        subprocess.run([sys.executable, "main.py"], cwd=project, check=True, timeout=30)
+        subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+                       cwd=project, check=True, timeout=30)
+        report = json.loads(run_kit("monitor", "starter/salt.json", "--verify"))
+        assert report["shop"]["databases"]["data"]["records"] == 2
         if options.node:
             adapter = Path(__file__).resolve().parents[1] / "integrations/node/salt.mjs"
             program = """
-                const {connect} = await import(process.argv[1]);
+                const {connect, connectProject} = await import(process.argv[1]);
+                const desk = connectProject("starter/salt.json", "desk", {python:process.argv[2]});
+                const results = await desk.batch([
+                  {method:"rag.index", params:{source:"policy",text:"Stock alerts go to managers."}},
+                  {method:"rag.answer",params:{question:"Stock alerts?"}},
+                  {method:"state.get",params:{key:"denied"}},
+                  {method:"monitor.snapshot"}
+                ]);
+                if (results[1].result.citations[0].source !== "policy" ||
+                    results[2].error !== "invalid_request" ||
+                    results[3].result.databases.knowledge.documents !== 1) throw Error("Connect check");
                 const call = connect("test app", {python:process.argv[2]});
                 const report = await call("data.import_csv", {
                   dataset:"store", key:"id", schema:{id:"text"}, text:"id\\n01\\n02"
@@ -46,6 +68,8 @@ def main():
             """
             subprocess.run(["node", "--input-type=module", "-e", program,
                             adapter.as_uri(), sys.executable], cwd=tmp, check=True, timeout=45)
+            run_kit("export", "starter/salt.json", "desk", "vectors.jsonl")
+            assert json.loads((Path(tmp)/"vectors.jsonl").read_text())["source"] == "policy"
             assert call("data.status", import_id=progress["import_id"])["complete"]
             assert call("state.get", key="sample")["value"] == 23
             assert call("events.pending") == []

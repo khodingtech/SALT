@@ -214,3 +214,80 @@ class Data:
             errors = db.execute("SELECT record,code,field FROM issues WHERE import_id=? "
                                 "AND record>? ORDER BY record LIMIT ?", (import_id, after, limit))
             return [dict(r) for r in errors]
+
+    @staticmethod
+    def _columns(db, dataset):
+        row = db.execute("SELECT spec FROM datasets WHERE dataset=?", (_name(dataset),)).fetchone()
+        if not row:
+            raise ValueError("Unknown dataset.")
+        return json.loads(row[0])["schema"]
+
+    def analyze(self, dataset, column, *, group_by=None):
+        """Scan once using integer arithmetic, returning exact totals as strings."""
+        from decimal import Decimal, localcontext
+
+        _name(column)
+        if group_by is not None:
+            _name(group_by)
+        groups = {}
+        with self._db() as db:
+            schema = self._columns(db, dataset)
+            if schema.get(column) not in ("int", "uint", "money"):
+                raise ValueError("Choose a numeric column.")
+            if group_by is not None and group_by not in schema:
+                raise ValueError("Unknown grouping column.")
+            money = schema[column] == "money"
+            for body, in db.execute("SELECT body FROM records WHERE dataset=?", (dataset,)):
+                row = json.loads(body)
+                key = row[group_by] if group_by is not None else None
+                if key not in groups and len(groups) >= 200:
+                    raise ValueError("Choose a field with at most 200 groups.")
+                if isinstance(key, str) and len(key.encode()) > 256:
+                    raise ValueError("Group names must fit 256 bytes.")
+                value = int(row[column].replace(".", "")) if money else row[column]
+                stats = groups.setdefault(key, [0, 0, value, value])
+                stats[0] += 1
+                stats[1] += value
+                stats[2] = min(stats[2], value)
+                stats[3] = max(stats[3], value)
+
+        def display(n):
+            return f"{n // 100}.{n % 100:02d}" if money else str(n)
+
+        results = []
+        with localcontext() as ctx:
+            ctx.prec = 48
+            for key in sorted(groups):
+                count, total, low, high = groups[key]
+                mean = Decimal(total) / (count * (100 if money else 1))
+                results.append(dict(group=key, count=count, total=display(total),
+                                    minimum=display(low), maximum=display(high),
+                                    mean=format(mean, ".4f")))
+        return dict(dataset=dataset, column=column, group_by=group_by, groups=results)
+
+    def top(self, dataset, column, *, limit=10, descending=True):
+        """Bounded top-k over one consistent snapshot, with earlier rows winning ties."""
+        import heapq
+
+        _name(column)
+        integer("limit", limit, high=50)
+        if type(descending) is not bool:
+            raise ValueError("descending must be boolean.")
+        with self._db() as db:
+            kind = self._columns(db, dataset).get(column)
+            if kind is None:
+                raise ValueError("Unknown sort field.")
+
+            def rows():
+                for seq, body in db.execute("SELECT seq,body FROM records WHERE dataset=? "
+                                            "ORDER BY seq", (dataset,)):
+                    yield dict(sequence=seq, values=json.loads(body))
+
+            def sort_key(row):
+                value = row["values"][column]
+                if kind == "money":
+                    return int(value.replace(".", ""))
+                return value.casefold() if kind == "text" else value
+
+            select = heapq.nlargest if descending else heapq.nsmallest
+            return select(limit, rows(), key=sort_key)

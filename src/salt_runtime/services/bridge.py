@@ -1,73 +1,46 @@
 """One UTF-8 JSON request on stdin, one reply on stdout. No network listener."""
 import argparse
-import inspect
 import json
-import sqlite3
 import sys
 
-from . import SALT, ConflictError
-from ..errors import ExecutionError
+from . import SALT, Connect
+from .connect import batch, dispatch, _result
 from ..shield.validation import _float, _object, _structure
 
 MAX_REQUEST = 256 * 1024
 
 
-def dispatch(app, request):
-    if type(request) is not dict or set(request) - {"method", "params"}:
-        raise ValueError
-    params = request.get("params", {})
-    if type(params) is not dict:
-        raise ValueError
-    # Keep filesystem paths, Store migration and arbitrary attributes out of requests.
-    routes = {
-        "catalog": app.catalog,
-        "data.import_csv": app.data.import_csv,
-        "data.rows": app.data.rows,
-        "data.status": app.data.status,
-        "data.issues": app.data.issues,
-        "state.get": app.state.get,
-        "state.put": app.state.put,
-        "events.publish": app.events.publish,
-        "events.pending": app.events.pending,
-        "events.latest": app.events.latest,
-        "events.ack": app.events.ack,
-        "ask": app.ask,
-    }
-    method = request.get("method")
-    if method == "jobs.transform":
-        target = app.jobs.transform
-    elif isinstance(method, str) and method in routes:
-        target = routes[method]
-    else:
-        raise ValueError
-    inspect.signature(target).bind(**params)
-    return target(**params)
-
-
-def handle(folder, raw):
-    try:
+def handle(folder, raw, *, project=None, product=None):
+    def run():
         if len(raw) > MAX_REQUEST:
             raise ValueError
         _structure(raw)
-        request = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_object,
-                             parse_constant=_float, parse_float=_float)
-        return {"version": 1, "result": dispatch(SALT(folder), request)}
-    except ConflictError:
-        code = "conflict"
-    except (ValueError, TypeError, RecursionError):
-        code = "invalid_request"
-    except (sqlite3.Error, OSError):
-        code = "storage_error"
-    except ExecutionError as exc:
-        code = exc.code
-    return {"version": 1, "error": code}
+        req = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_object,
+                         parse_constant=_float, parse_float=_float)
+        is_batch = type(req) is dict and set(req) == {"batch"}
+        if project is not None:
+            router = Connect.load(project)
+            if is_batch:
+                return router.batch(product, req["batch"])
+            app, allowed = router._lookup(product)
+            return dispatch(app, req, allowed)
+        app = SALT(folder)
+        return batch(app, req["batch"]) if is_batch else dispatch(app, req)
+
+    return {"version": 1, **_result(run)}
 
 
 def cli():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--folder", required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--folder")
+    source.add_argument("--project")
+    parser.add_argument("--product")
     options = parser.parse_args()
-    reply = handle(options.folder, sys.stdin.buffer.read(MAX_REQUEST + 1))
+    if bool(options.project) != bool(options.product):
+        parser.error("Use --project and --product together.")
+    reply = handle(options.folder, sys.stdin.buffer.read(MAX_REQUEST + 1),
+                   project=options.project, product=options.product)
     print(json.dumps(reply, ensure_ascii=True, allow_nan=False))
     if "error" in reply:
         raise SystemExit(1)
