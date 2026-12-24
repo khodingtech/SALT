@@ -16,6 +16,7 @@ salt-serial = "salt_runtime.core.serial:cli"
 salt-flow = "salt_runtime.flow:cli"
 salt-sdk = "salt_runtime.sdk.cli:cli"
 salt-studio = "salt_runtime.studio:cli"
+salt-ask = "salt_runtime.ask:cli"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -24,3 +25,4 @@ namespaces = false
 
 [tool.setuptools.package-data]
 "salt_runtime.studio" = ["*.html", "*.css", "*.js"]
+"salt_runtime.ask" = ["mini.json"]

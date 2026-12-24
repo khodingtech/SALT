@@ -73,3 +73,10 @@ and [migration](docs/MIGRATION.md). Review the [candidate report](docs/V0.5.5-RE
 and [benchmark method](docs/BENCHMARK-METHODOLOGY.md). See also
 [architecture](ARCHITECTURE.md), [security](SECURITY.md), [roadmap](ROADMAP.md)
 and [changes](CHANGELOG.md). Older version notes describe historical behavior.
+
+## Ask SALT preview
+
+Open **Ask SALT** in local Studio or run
+`python salt_ask.py "How do I resume after load shedding?"`.
+This optional documentation assistant runs on the CPU with bundled weights.
+See [training, evaluation and limitations](docs/ASK.md).

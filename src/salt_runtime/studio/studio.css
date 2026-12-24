@@ -74,3 +74,15 @@ meter{width:92px}
 .dark button[aria-pressed=true]{color:var(--teal);border-bottom-color:var(--teal)}
 @media(max-width:540px){header small,header strong span{display:none}header .line{gap:6px}.resources{gap:6px}meter{width:56px}}
 .dark td{border-color:var(--line)}
+.guide{margin:0 0 18px;color:var(--teal)}
+.guide summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.guide summary span{font-size:13px;font-weight:400;margin-left:8px}
+#ask{margin-top:10px;color:#162c3a;padding:18px}
+.dark #ask{color:#e3f1f6}
+#ask label{margin-top:0}
+#prompts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#prompts button{font-size:14px;padding:6px 10px;color:var(--teal)}
+#answer:not(:empty){margin-top:16px;line-height:1.55;white-space:pre-line}
+#evidence{margin-top:10px;font-size:14px}
+#evidence summary{color:var(--teal)}
+#passage{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}

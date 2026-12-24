@@ -9,6 +9,19 @@
 <main class="wrap">
 <div class="line title"><h1>Execution workspace</h1><span id="disk" class="push"></span></div>
 <div class="line resources">Host usage <label>CPU <meter id="cpu" max="100"></meter> <span id="cpuValue">—</span></label><label>RAM <meter id="ram" max="100"></meter> <span id="ramValue">—</span></label></div>
+<details class="guide">
+<summary>Ask SALT <span>Offline guide</span></summary>
+<form id="ask">
+<label for="question">Ask one question about SALT</label>
+<div class="line"><input id="question" type="text" required maxlength="320" autocomplete="off"
+ placeholder="How do I resume after a power cut?"><button id="sendQuestion" class="primary">Ask</button></div>
+<div id="prompts"><button type="button">What is SALT?</button>
+<button type="button">How many workers on 8 GB RAM?</button>
+<button type="button">How do I make a backup?</button></div>
+<p>Uses bundled SALT guides only. It cannot see your jobs or change your files.</p>
+<div id="answer" role="status"></div>
+<details id="evidence" hidden><summary id="citation"></summary><pre id="passage"></pre></details>
+</form></details>
 <div id="alert" role="alert" hidden></div>
 <div class="grid">
 <form id="launcher">

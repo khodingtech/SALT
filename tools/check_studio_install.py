@@ -42,6 +42,8 @@ def check():
                         return payload if data is None else json.loads(payload)
                     finally:
                         conn.close()
+                answer = call("/ask", {"question": "What is SALT?"})
+                assert answer["topic"] == "purpose" and "README.md" in answer["source"]
                 for path in ("/", "/studio.css", "/studio.js"):
                     assert len(call(path)) > 300
                 for name in ("hello.slt", "hello.flow.json"):

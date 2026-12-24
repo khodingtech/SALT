@@ -57,6 +57,13 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
                 raise ValueError
+            if self.path == "/ask":
+                from ..ask import ask
+                try:
+                    reply = ask(data["question"])
+                except (KeyError, ValueError):
+                    return self.send(400, {"error": "Enter one question of 1 to 320 characters."})
+                return self.send(200, reply)
             if self.path == "/view":
                 return self.send(200, model.view(data.get("offset", 0)))
             if self.path == "/edit":
