@@ -1,4 +1,5 @@
 from contextlib import closing
+from itertools import count
 import json
 from pathlib import Path
 import sqlite3
@@ -22,10 +23,27 @@ class Checkpoints(unittest.TestCase):
         self.assertEqual(t["max_recompute_items"], 1)
         self.assertEqual(t["checkpoints"], 8)
 
+    def _adaptive_run(self, seconds_per_commit):
+        # Keep SQLite writes real. Control only the runtime's elapsed-time readings
+        # so a busy CI disk cannot accidentally select a different batch policy.
+        with patch("salt_runtime.core.serial.time") as clock:
+            clock.perf_counter.side_effect = count(0, seconds_per_commit)
+            result = salt.execute(self.path, self.db, batch_size=9, adaptive=True,
+                                  max_replay=4, target_checkpoint_ms=100)
+        self.assertEqual(result["results"], ["X"] * 8)
+        self.assertEqual(result["telemetry"]["max_recompute_items"], 4)
+        self.assertEqual(salt.execute(self.path, self.db)["newly_processed"], 0)
+        return result["telemetry"]
+
     def test_adaptive_ceiling(self):
-        t = salt.execute(self.path, self.db, batch_size=9, adaptive=True, max_replay=4)["telemetry"]
-        self.assertEqual(t["max_recompute_items"], 4)
-        self.assertEqual(t["checkpoints"], 2)
+        t = self._adaptive_run(0.010)
+        self.assertEqual(t["checkpoints"], 2)  # 4 + 4
+        self.assertEqual(t["final_batch_size"], 4)
+
+    def test_slow_commits_reduce_batch_size(self):
+        t = self._adaptive_run(0.200)
+        self.assertEqual(t["checkpoints"], 4)  # 4 + 2 + 1 + 1
+        self.assertEqual(t["final_batch_size"], 1)
 
     def test_fixed_ceiling(self):
         t = salt.execute(self.path, self.db, batch_size=3)["telemetry"]
