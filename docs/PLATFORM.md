@@ -1,6 +1,6 @@
 # SALT Monitor and SALT Connect
 
-The services.4 preview lets local applications share a library while keeping
+The services.5 preview lets local applications share a library while keeping
 their databases separate. It includes health snapshots, event delivery,
 numeric analysis and document retrieval. Python 3.10+ with SQLite runs the
 library offline. There is no required web server, subscription, model
@@ -22,7 +22,7 @@ Use a fresh folder name for the starter and a new file name for each report.
 
 ```powershell
 python -m venv .venv-salt
-.\.venv-salt\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.4-py3-none-any.whl
+.\.venv-salt\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.5-py3-none-any.whl
 .\.venv-salt\Scripts\salt-kit.exe demo
 .\.venv-salt\Scripts\salt-kit.exe init my-product
 .\.venv-salt\Scripts\python.exe .\my-product\main.py
@@ -250,3 +250,9 @@ model, dimensions, indices and values. Export to a fresh file and pause
 writers during export. If export fails, discard any incomplete file.
 The same records are available via rag.vectors in pages of up to 20 using
 the last returned sequence as the exclusive after cursor.
+
+## Compute and Cache
+
+[Calculate several columns together, cache a report or embed repeated text](COMPUTE.md).
+The demo now runs the stock and sales report twice. Monitor includes cache
+usage under Data. The original single-column API still works.

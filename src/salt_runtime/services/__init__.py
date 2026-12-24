@@ -3,6 +3,8 @@ from pathlib import Path
 
 from ..sdk import Client, validate
 from .data import Data
+from .cache import Cache
+from .compute import Compute
 from .monitor import Monitor
 from .rag import Knowledge
 from .connect import Connect
@@ -21,6 +23,8 @@ class SALT:
         self.monitor = Monitor(self.folder)
         self.rag = Knowledge(self.folder / "knowledge.db")
         self.data = Data(self.folder / "data.db")
+        self.cache = Cache(self.data)
+        self.compute = Compute(self.data)
         self.state = State(self.folder / "app.db")
         self.events = Events(self.folder / "app.db")
 
@@ -47,6 +51,13 @@ class SALT:
         return {
             "catalog": "List available bridge methods.",
             "monitor.snapshot": "Check local database health, resources and backlogs.",
+            "compute.summarize": "Summarize up to eight numeric fields in one pass.",
+            "compute.embed_many": "Embed a batch of texts, reusing exact repeats.",
+            "cache.get": "Read an unexpired application value.",
+            "cache.put": "Cache a JSON value for up to one day.",
+            "cache.delete": "Remove one cached application value.",
+            "cache.clear": "Clear cached app values or computed reports.",
+            "cache.stats": "Count unexpired values, reports and their bytes.",
             "data.analyze": "Compute grouped totals, counts, ranges and means.",
             "data.top": "Get the highest or lowest rows for a column.",
             "events.publish_many": "Commit up to 1,000 events in one transaction.",

@@ -101,3 +101,10 @@ The report opens locally in your browser. [See how to connect your own products]
 
 Run `python salt_kit.py demo` for a text summary. The [platform guide](docs/PLATFORM.md)
 covers project generation, health checks, integration, batching and offline embeddings.
+
+## SALT Compute and Cache preview
+
+Calculate several totals in a single pass, reuse recent reports after an app
+restart and embed repeated text once per batch. Try `python salt_kit.py demo`.
+Compare small and large workloads on your computer with `python benchmark_compute.py`.
+See the [Compute and Cache guide](docs/COMPUTE.md) for code and limits.

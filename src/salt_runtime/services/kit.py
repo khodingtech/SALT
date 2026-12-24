@@ -12,10 +12,11 @@ from .report import html_report
 PRODUCTS = {
     "shop": {"folder": "var/shop", "methods": [
         "monitor.snapshot", "events.publish_many", "events.pending", "events.ack",
+        "compute.summarize", "cache.stats",
         "data.import_csv", "data.analyze", "data.top", "data.rows", "data.issues"]},
     "desk": {"folder": "var/desk", "methods": [
         "monitor.snapshot", "events.publish_many", "events.pending", "events.ack",
-        "rag.index", "rag.search", "rag.answer", "rag.embed", "rag.vectors"]},
+        "compute.embed_many", "rag.index", "rag.search", "rag.answer", "rag.embed", "rag.vectors"]},
 }
 
 MAIN = '''"""Run from this folder with the SALT wheel installed."""
@@ -62,7 +63,7 @@ def init(root):
         "adapters/README.md": "# Adapters\n\nKeep device, file and API integrations here.\n",
         "docs/README.md": "# Product notes\n\nDocument the product contract and failure handling here.\n",
         ".gitignore": "var/\n__pycache__/\n*.pyc\n.env\n.venv/\n",
-        "README.md": ("# SALT starter\n\nUse Python with the SALT services.4 wheel installed. "
+        "README.md": ("# SALT starter\n\nUse Python with the SALT services.5 wheel installed. "
                       "Run python main.py and python -m unittest discover -s tests. "
                       "Keep local databases under var/ and service permissions in salt.json. "
                       "Run salt-kit monitor salt.json to inspect both products.\n"),
@@ -84,10 +85,15 @@ def demo(*, for_report=False):
             router.monitor()
             start = time.monotonic()
         router.call("shop", "data.import_csv", dataset="stock", key="sku",
-                    text="sku,item,category,quantity\n001,Paint,Decor,6\n002,Brush,Decor,2\n003,Bolts,Tools,90",
-                    schema={"sku": "text", "item": "text", "category": "text", "quantity": "uint"})
-        totals = router.call("shop", "data.analyze", dataset="stock", column="quantity",
-                             group_by="category")
+                    text="sku,item,category,quantity,sold\n001,Paint,Decor,6,3\n"
+                         "002,Brush,Decor,2,8\n003,Bolts,Tools,90,10",
+                    schema={"sku": "text", "item": "text", "category": "text",
+                            "quantity": "uint", "sold": "uint"})
+        options = dict(dataset="stock", columns=["quantity", "sold"],
+                       group_by="category", use_cache=True)
+        first = router.call("shop", "compute.summarize", **options)
+        repeat = router.call("shop", "compute.summarize", **options)
+        totals = first["results"][0]
         item = router.call("shop", "data.top", dataset="stock", column="quantity",
                            limit=1, descending=False)[0]["values"]
         router.call("shop", "events.publish_many", events=[
@@ -103,6 +109,8 @@ def demo(*, for_report=False):
         if for_report:
             time.sleep(max(0, .3 - (time.monotonic() - start)))
         result = dict(stock=totals["groups"], low_stock=pending["payload"], delivery=sent,
+                      compute=dict(first_scan=first["rows_scanned"], repeat_scan=repeat["rows_scanned"],
+                                   cache=repeat["cache"], sold=first["results"][1]["groups"]),
                       guidance=reply, products=router.monitor(verify=True))
         if for_report:
             result["permissions"] = router.permissions()
@@ -186,6 +194,9 @@ def cli():
             else:
                 for group in result["stock"]:
                     print(group["group"], "units:", group["total"])
+                compute = result["compute"]
+                print("Stock and sales | rows scanned:", compute["first_scan"],
+                      "| on repeat:", compute["repeat_scan"], "| cache:", compute["cache"])
                 item = result["low_stock"]
                 print(f"Low stock: {item['item']} ({item['quantity']} left)")
                 print("Shop to desk: delivered", result["delivery"]["delivered"], "alert")

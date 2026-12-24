@@ -35,6 +35,7 @@ def main():
             return subprocess.check_output([str(kit), *args], cwd=tmp, timeout=25)
 
         assert json.loads(run_kit("demo", "--json"))["delivery"]["created"] == 1
+        assert json.loads(run_kit("demo", "--json"))["compute"]["cache"] == "hit"
         run_kit("demo", "--html", "demo.html")
         assert "shop-handbook" in (Path(tmp) / "demo.html").read_text(encoding="utf-8")
         run_kit("init", "starter")
@@ -71,6 +72,18 @@ def main():
                   dataset:"store", key:"id", schema:{id:"text"}, text:"id\\n01\\n02"
                 });
                 if (report.newly_processed !== 1 || report.inserted !== 2) throw Error("Resume failed");
+                const shop = connectProject("starter/salt.json", "shop", {python:process.argv[2]});
+                const query = {method:"compute.summarize",
+                    params:{dataset:"products", columns:["quantity"], use_cache:true}};
+                const reports = await shop.batch([query, query]);
+                if (reports[0].result.rows_scanned !== 2 || reports[1].result.cache !== "hit")
+                    throw Error("Compute cache failed");
+                const [vectors] = await desk.batch([{method:"compute.embed_many",
+                    params:{texts:["Brush", "Brush"]}}]);
+                if (vectors.result.vectors.length !== 1) throw Error("Embedding batch failed");
+                await call("cache.put", {key:"latest", value:42});
+                if ((await call("cache.get", {key:"latest"})).value !== 42)
+                    throw Error("Cache restart failed");
                 const [event] = await call("events.pending");
                 if (event.payload !== 23) throw Error("Unexpected reading");
                 await call("state.put", {key:"sample", value:event.payload});

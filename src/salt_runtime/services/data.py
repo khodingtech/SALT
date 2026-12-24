@@ -224,46 +224,8 @@ class Data:
 
     def analyze(self, dataset, column, *, group_by=None):
         """Scan once using integer arithmetic, returning exact totals as strings."""
-        from decimal import Decimal, localcontext
-
-        _name(column)
-        if group_by is not None:
-            _name(group_by)
-        groups = {}
-        with self._db() as db:
-            schema = self._columns(db, dataset)
-            if schema.get(column) not in ("int", "uint", "money"):
-                raise ValueError("Choose a numeric column.")
-            if group_by is not None and group_by not in schema:
-                raise ValueError("Unknown grouping column.")
-            money = schema[column] == "money"
-            for body, in db.execute("SELECT body FROM records WHERE dataset=?", (dataset,)):
-                row = json.loads(body)
-                key = row[group_by] if group_by is not None else None
-                if key not in groups and len(groups) >= 200:
-                    raise ValueError("Choose a field with at most 200 groups.")
-                if isinstance(key, str) and len(key.encode()) > 256:
-                    raise ValueError("Group names must fit 256 bytes.")
-                value = int(row[column].replace(".", "")) if money else row[column]
-                stats = groups.setdefault(key, [0, 0, value, value])
-                stats[0] += 1
-                stats[1] += value
-                stats[2] = min(stats[2], value)
-                stats[3] = max(stats[3], value)
-
-        def display(n):
-            return f"{n // 100}.{n % 100:02d}" if money else str(n)
-
-        results = []
-        with localcontext() as ctx:
-            ctx.prec = 48
-            for key in sorted(groups):
-                count, total, low, high = groups[key]
-                mean = Decimal(total) / (count * (100 if money else 1))
-                results.append(dict(group=key, count=count, total=display(total),
-                                    minimum=display(low), maximum=display(high),
-                                    mean=format(mean, ".4f")))
-        return dict(dataset=dataset, column=column, group_by=group_by, groups=results)
+        from .compute import Compute
+        return Compute(self).summarize(dataset, [column], group_by=group_by)["results"][0]
 
     def top(self, dataset, column, *, limit=10, descending=True):
         """Bounded top-k over one consistent snapshot, with earlier rows winning ties."""

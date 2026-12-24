@@ -5,7 +5,7 @@ systems that collect data from equipment. The host product owns its user
 interface and business rules. SALT can save the product's state, hold events
 until a consumer is ready and resume supported work after interruptions.
 
-**Preview 1.1.0+services.4** builds on the Ask SALT experiment. It runs on
+**Preview 1.1.0+services.5** builds on the Ask SALT experiment. It runs on
 a single trusted computer with Python 3.10+ and SQLite. It needs no cloud
 account, GPU, running Studio window or third-party Python runtime packages.
 Node.js is optional for the JavaScript example. Studio remains the local
@@ -62,7 +62,7 @@ directory holding the wheel. The virtual environment keeps the preview separate.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.4-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.5-py3-none-any.whl
 ```
 
 Or build a wheel from this branch with setuptools 64+ and wheel available.

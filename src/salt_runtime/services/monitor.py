@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import shutil
 import sqlite3
 
-from . import storage, data, rag
+from . import storage, data, rag, cache
 
 DATABASES = {"app": storage.APP_ID, "data": data.APP_ID, "knowledge": rag.APP_ID, "jobs": None}
 
@@ -18,7 +18,9 @@ def _metrics(db, name):
                     events=count("SELECT count(*) FROM events"),
                     pending=count("SELECT count(*) FROM events WHERE acknowledged=0"))
     if name == "data":
-        return dict(datasets=count("SELECT count(*) FROM datasets"),
+        usage = cache._stats(db)
+        return dict(cache_entries=usage["entries"], cached_reports=usage["reports"],
+                    cache_bytes=usage["payload_bytes"], datasets=count("SELECT count(*) FROM datasets"),
                     records=count("SELECT count(*) FROM records"),
                     unfinished=count("SELECT count(*) FROM imports WHERE processed<total"),
                     rejected=count("SELECT count(*) FROM issues"))

@@ -40,6 +40,10 @@ def _story(example):
     guidance = example["guidance"]
     answer = guidance["answer"] or "No matching passage found."
     source = ", ".join(escape(c["source"]) for c in guidance["citations"])
+    compute = example["compute"]
+    sold = sum(int(g["total"]) for g in compute["sold"])
+    repeat = ("SALT Cache reused the saved report." if compute["cache"] == "hit"
+              else "SALT recalculated the report.")
     return f"""<div class="grid">
     <article><strong>01 / SALT DATA</strong><h3>{escape(item['item'])} · {item['quantity']} left</h3>
     <p>The shop checked {count} stock items and found the one with the fewest units.</p></article>
@@ -47,7 +51,11 @@ def _story(example):
     <p>The desk received {sent['delivered']} alert. The shop marked {sent['acknowledged']} as sent
     after the desk saved it.</p></article>
     <article><strong>03 / LOCAL SEARCH</strong><h3>What should staff do?</h3>
-    <p>{escape(answer)}</p><small>{source}</small></article></div>"""
+    <p>{escape(answer)}</p><small>{source}</small></article></div>
+    <section><h2>Stock and sales in one pass</h2>
+    <p>SALT Compute read {compute['first_scan']} rows to total stock and sales by category.
+    The shop sold {sold} units. {repeat} Rows scanned on the second request
+    <b>{compute['repeat_scan']}</b>.</p></section>"""
 
 
 def _access(methods):
