@@ -1,6 +1,6 @@
 # SALT Monitor and SALT Connect
 
-The services.3 preview lets local applications share a library while keeping
+The services.4 preview lets local applications share a library while keeping
 their databases separate. It includes health snapshots, event delivery,
 numeric analysis and document retrieval. Python 3.10+ with SQLite runs the
 library offline. There is no required web server, subscription, model
@@ -8,7 +8,11 @@ download, GPU or external API. Node.js 18+ is optional for the JS client.
 
 ## First five minutes on Windows
 
-From the source checkout, run `python salt_kit.py demo`. This temporary demo
+From the source checkout, double-click **Start-SALT-Demo.cmd** or run
+`python salt_kit.py demo --open`. The report opens in your default browser
+from a temporary HTML file. Close it and delete that file when finished.
+Use `python salt_kit.py demo --html tour.html` for a named copy or
+`python salt_kit.py demo` for a text summary. This temporary demo
 identifies a product running low, hands the alert to a second application,
 looks up the procedure in a handbook and checks both products. It uses
 fictional data and removes its temporary folder on exit.
@@ -18,7 +22,7 @@ Use a fresh folder name for the starter and a new file name for each report.
 
 ```powershell
 python -m venv .venv-salt
-.\.venv-salt\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.3-py3-none-any.whl
+.\.venv-salt\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.4-py3-none-any.whl
 .\.venv-salt\Scripts\salt-kit.exe demo
 .\.venv-salt\Scripts\salt-kit.exe init my-product
 .\.venv-salt\Scripts\python.exe .\my-product\main.py
@@ -79,13 +83,48 @@ available, filtered to the product's allowed methods. This is routing for
 trusted local code. File permissions must protect the project and databases.
 Anyone who can open a database or change the configuration can bypass routing.
 
-Relay is a Python host operation. It copies up to 50 pending events from one
-topic, commits to the destination and only then acknowledges the source.
+Relay is available to the Python host and the local salt-kit command. It
+copies up to 50 pending events from one topic, commits to the destination
+and only then confirms the entire batch in one source transaction.
 Destination IDs derive from the source name and original ID. Repeat a failed
 transfer with the same names and folders to reuse committed copies. This is
 one-way delivery to one consumer per topic. Avoid competing acknowledgers or
 reusing source names and IDs after a reset. Relayed topics cannot be forwarded
 again. External actions still require deduplication by the receiving app.
+
+### Try Connect from PowerShell
+
+In the repository folder, use a new starter directory. These commands add
+one fictional message and preview the transfer. No wheel is needed.
+
+```powershell
+python salt_kit.py init test-shop
+'{"method":"events.publish_many","params":{"events":[{"topic":"stock","event_id":"sample-1","payload":{"units":2}}]}}' | python salt_services.py --project test-shop/salt.json --product shop
+python salt_kit.py relay test-shop/salt.json shop desk stock
+```
+
+Look for `"preview": true` and `"ready": 1`. The preview checks permissions
+and counts matching messages up to the limit, without displaying payloads,
+creating databases or reserving messages. It does not check destination disk
+access. The queue can change before you send. Use `--limit 5` on both
+commands for batches of up to five. The default is ten.
+
+```powershell
+python salt_kit.py relay test-shop/salt.json shop desk stock --send
+python salt_kit.py relay test-shop/salt.json shop desk stock
+python salt_kit.py monitor test-shop/salt.json --verify --html check.html
+Start-Process .\check.html
+```
+
+The first transfer should report one new message and one confirmation.
+The second preview should show zero ready. The desk still has one message
+pending until a receiving app processes and confirms it. If an interruption
+leaves the transfer uncertain, repeat the same send command to the same
+destination. Never switch destinations when retrying.
+
+Python hosts can use `products.preview_relay("shop", "desk", "stock")`
+and `products.permissions()`. These host operations stay outside the
+application JSON bridge.
 
 ### JavaScript and other languages
 
@@ -122,6 +161,9 @@ retrying. Call salt-kit catalog to see all service methods.
 on a SALT instance. `products.monitor()` includes all registered products that
 allow monitor.snapshot. salt-kit monitor emits JSON by default and optional
 offline HTML with --html. This is a snapshot, so rerun it to refresh.
+The HTML lists configured permissions even for products marked Monitoring off.
+Those products are excluded from health checks. Review the product names,
+permissions and computer statistics before sharing any report.
 Database checks open existing files read-only. Missing files count as unused.
 An unreadable database, a backlog at the configured threshold, less than
 256 MiB free space, incomplete imports or earlier rejected rows draw attention.
@@ -157,7 +199,9 @@ print(app.data.top("stock", "units", descending=False, limit=1))
 ```
 
 Run `python benchmark_platform.py` on the target machine. It compares identical
-outputs over five trials using fresh temporary event stores and a synthetic
+outputs over five trials. The 50-message test compares separate confirmations
+against a single batch, including destination writes and reading both queues.
+The other tests use fresh temporary event stores and a synthetic
 10,000-row table. It includes local commit costs and excludes CSV import time.
 A batch changes the commit boundary. Its speedup does not apply when every
 individual receipt must be durable immediately.

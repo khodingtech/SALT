@@ -193,10 +193,35 @@ class Events:
                              (topic,)).fetchone()
             return _event(row) if row else None
 
-    def ack(self, event_id):
-        """Return True only for the first acknowledgement of an existing event."""
-        _name(event_id)
+    def _preview_pending(self, topic, limit):
+        """Read only a capped count. Never initialise the source or decode payloads."""
+        try:
+            self._path.lstat()
+        except FileNotFoundError:
+            return 0
+        if self._path.is_symlink() or not self._path.is_file():
+            raise sqlite3.DatabaseError("Invalid source database.")
+        uri = self._path.as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True, timeout=1)) as db:
+            db.execute("BEGIN")
+            if (db.execute("PRAGMA application_id").fetchone()[0] != APP_ID or
+                    db.execute("PRAGMA user_version").fetchone()[0] != 1):
+                raise sqlite3.DatabaseError("Unrecognized SALT application database.")
+            return db.execute("SELECT count(*) FROM (SELECT 1 FROM events "
+                              "WHERE acknowledged=0 AND topic=? ORDER BY sequence LIMIT ?)",
+                              (topic, limit)).fetchone()[0]
+
+    def _ack_many(self, event_ids):
+        """Commit one relay batch together. Already acknowledged IDs count as zero."""
+        if not 1 <= len(event_ids) <= 50:
+            raise ValueError("Supply 1 to 50 event IDs.")
+        ids = [_name(value) for value in event_ids]
+        marks = ",".join("?" for _ in ids)
         with _session(self._path, write=True) as db:
             updated = db.execute("UPDATE events SET acknowledged=1 "
-                                 "WHERE event_id=? AND acknowledged=0", (event_id,))
-            return updated.rowcount == 1
+                                 f"WHERE acknowledged=0 AND event_id IN ({marks})", ids)
+            return updated.rowcount
+
+    def ack(self, event_id):
+        """Return True only for the first acknowledgement of an existing event."""
+        return self._ack_many([event_id]) == 1

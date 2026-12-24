@@ -35,7 +35,17 @@ def main():
             return subprocess.check_output([str(kit), *args], cwd=tmp, timeout=25)
 
         assert json.loads(run_kit("demo", "--json"))["delivery"]["created"] == 1
+        run_kit("demo", "--html", "demo.html")
+        assert "shop-handbook" in (Path(tmp) / "demo.html").read_text(encoding="utf-8")
         run_kit("init", "starter")
+        relay = ("relay", "starter/salt.json", "shop", "desk", "stock")
+        message = {"method": "events.publish_many", "params": {"events": [
+            {"topic": "stock", "event_id": "sample-1", "payload": {"units": 2}}]}}
+        subprocess.run([str(exe), "--project", "starter/salt.json", "--product", "shop"],
+                       cwd=tmp, input=json.dumps(message).encode(), check=True, timeout=20)
+        assert json.loads(run_kit(*relay))["ready"] == 1
+        assert json.loads(run_kit(*relay, "--send"))["acknowledged"] == 1
+        assert json.loads(run_kit(*relay))["ready"] == 0
         project = Path(tmp) / "starter"
         subprocess.run([sys.executable, "main.py"], cwd=project, check=True, timeout=30)
         subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],

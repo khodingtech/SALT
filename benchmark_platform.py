@@ -1,12 +1,14 @@
 """Compare equal outputs for event writes and stock analysis. No network required."""
 import json
+from unittest.mock import patch
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import salt_services
-from salt_runtime import SALT
+from salt_runtime import SALT, Connect
+from salt_runtime.services.storage import Events
 
 
 def compare(single, bulk, trials=5):
@@ -55,7 +57,29 @@ def benchmark(folder):
     def analyze(i):
         return data.analyze("stock", "units")["groups"][0]
 
-    return {"200_events_single_vs_one_transaction": compare(single, bulk),
+    # Compare the same 50-event transfer, including destination writes, with
+    # the former per-message source commits and the new single acknowledgement.
+    networks = {}
+    for mode in ("single", "batch"):
+        for i in range(5):
+            path = folder / f"relay-{mode}-{i}"
+            router = Connect().register("meter", path/"meter").register("desk", path/"desk")
+            router.call("meter", "events.publish_many", events=items[:50])
+            networks[mode, i] = router
+
+    def transfer(mode, i):
+        router = networks[mode, i]
+        original = Events._ack_many
+        def separate(events, ids):
+            return sum(original(events, [key]) for key in ids)
+        with patch.object(Events, "_ack_many", separate if mode == "single" else original):
+            receipt = router.relay("meter", "desk", "reading", limit=50)
+        return (receipt, router.call("meter", "events.pending", limit=50),
+                router.call("desk", "events.pending", limit=50))
+
+    return {"50_events_relay_individual_vs_batched_ack": compare(
+                lambda i: transfer("single", i), lambda i: transfer("batch", i)),
+            "200_events_single_vs_one_transaction": compare(single, bulk),
             "10000_rows_paged_vs_one_scan": compare(paged, analyze)}
 
 

@@ -1,6 +1,5 @@
 """Start a product, run an offline demo or inspect a SALT project."""
 import argparse
-from html import escape
 import json
 from pathlib import Path
 import sqlite3
@@ -8,6 +7,7 @@ import tempfile
 import time
 
 from . import Connect, SALT
+from .report import html_report
 
 PRODUCTS = {
     "shop": {"folder": "var/shop", "methods": [
@@ -62,7 +62,7 @@ def init(root):
         "adapters/README.md": "# Adapters\n\nKeep device, file and API integrations here.\n",
         "docs/README.md": "# Product notes\n\nDocument the product contract and failure handling here.\n",
         ".gitignore": "var/\n__pycache__/\n*.pyc\n.env\n.venv/\n",
-        "README.md": ("# SALT starter\n\nUse Python with the SALT services.3 wheel installed. "
+        "README.md": ("# SALT starter\n\nUse Python with the SALT services.4 wheel installed. "
                       "Run python main.py and python -m unittest discover -s tests. "
                       "Keep local databases under var/ and service permissions in salt.json. "
                       "Run salt-kit monitor salt.json to inspect both products.\n"),
@@ -75,11 +75,14 @@ def init(root):
     (root / "var").mkdir()
 
 
-def demo():
+def demo(*, for_report=False):
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder) / "demo"
         init(root)
         router = Connect.load(root / "salt.json")
+        if for_report:
+            router.monitor()
+            start = time.monotonic()
         router.call("shop", "data.import_csv", dataset="stock", key="sku",
                     text="sku,item,category,quantity\n001,Paint,Decor,6\n002,Brush,Decor,2\n003,Bolts,Tools,90",
                     schema={"sku": "text", "item": "text", "category": "text", "quantity": "uint"})
@@ -97,51 +100,47 @@ def demo():
         reply = router.call("desk", "rag.answer", question="What is the low stock procedure?")
         if reply["answer"]:
             router.call("desk", "events.ack", event_id=pending["event_id"])
-        return dict(stock=totals["groups"], low_stock=pending["payload"], delivery=sent,
-                    guidance=reply, products=router.monitor(verify=True))
+        if for_report:
+            time.sleep(max(0, .3 - (time.monotonic() - start)))
+        result = dict(stock=totals["groups"], low_stock=pending["payload"], delivery=sent,
+                      guidance=reply, products=router.monitor(verify=True))
+        if for_report:
+            result["permissions"] = router.permissions()
+        return result
 
 
-def _cards(report):
-    for product, snap in report.items():
-        host = snap["host"]
-        def percent(value):
-            return "n/a" if value is None else f"{value}%"
-        disk = host["free_bytes"]
-        free = "n/a" if disk is None else f"{disk / 1024**3:.1f} GiB"
-        rows = []
-        for name, stats in snap["databases"].items():
-            details = " · ".join(f"{k} {v}" for k, v in stats.items() if k not in ("bytes", "status"))
-            rows.append(f"<tr><th>{name}</th><td>{stats['status']}</td><td>{escape(details)}</td>"
-                        f"<td>{stats.get('bytes', 0):,}</td></tr>")
-        alerts = " · ".join(snap["alerts"]).replace("_", " ") or "No warnings"
-        yield f"""<section><header><h2>{escape(product)}</h2><b class="{snap['status']}">{snap['status']}</b></header>
-        <p>{escape(alerts)}</p><div class="scroll"><table><thead><tr><th>Service</th>
-        <th>Status</th><th>Activity</th><th>Bytes</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
-        <footer>Host CPU {percent(host['cpu'])} · RAM {percent(host['ram'])} · Disk free {free}
-        · {escape(snap['checked_utc'])}</footer></section>"""
-
-
-def html_report(report):
-    return """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>SALT Monitor</title>
-<style>*{box-sizing:border-box}body{font:16px/1.45 system-ui,sans-serif;background:#f3f7fa;
-color:#122b3a;margin:0}main{max-width:1020px;margin:auto;padding:32px 5%}
-h1,h2,p{margin:0 0 10px}header{display:flex;justify-content:space-between;align-items:center}
-section{border:1px solid #d8e4e9;background:white;padding:24px;border-radius:14px;margin-top:20px}
-.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:15px}
-th,td{padding:11px 9px;border-bottom:1px solid #dee7ec}footer,p{color:#486071}
-footer{margin-top:18px;font-size:14px}b{padding:4px 12px;border-radius:18px;background:#e6edf2}
-.ok{background:#d9f7ee;color:#036853}.attention{background:#fff0cd;color:#974800}
-thead{background:#eff5f8}h1{letter-spacing:-1px}h2{overflow-wrap:anywhere}</style></head>
-<body><main><h1>SALT Monitor</h1><p>Local product snapshot · Run Monitor again to refresh.</p>""" + (
-        "".join(_cards(report)) or "<p>No products have enabled monitoring.</p>") + "</main></body></html>"
+def _show_demo(result, output):
+    page = html_report(result["products"], permissions=result["permissions"], example=result)
+    if output:
+        with output.open("x", encoding="utf-8") as stream:
+            stream.write(page)
+        print("Saved", output)
+        return
+    import webbrowser
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix="SALT-demo-",
+                                     suffix=".html", delete=False) as stream:
+        stream.write(page)
+    path = Path(stream.name)
+    print("Demo report saved to", path)
+    if not webbrowser.open(path.as_uri()):
+        raise OSError("Open the saved HTML file in your browser.")
 
 
 def cli():
     parser = argparse.ArgumentParser(description=__doc__)
     cmds = parser.add_subparsers(dest="operation", required=True)
     cmds.add_parser("init").add_argument("directory", type=Path)
-    cmds.add_parser("demo").add_argument("--json", action="store_true")
+    output = cmds.add_parser("demo").add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--html", type=Path, help="Save the demo to a new HTML file")
+    output.add_argument("--open", action="store_true", help="Open a local demo report")
+    relay = cmds.add_parser("relay", allow_abbrev=False, help="Preview a transfer or send with --send")
+    relay.add_argument("project", type=Path)
+    relay.add_argument("source")
+    relay.add_argument("destination")
+    relay.add_argument("topic")
+    relay.add_argument("--limit", type=int, default=10)
+    relay.add_argument("--send", action="store_true", help="Transfer and acknowledge the current batch")
     cmds.add_parser("catalog")
     export = cmds.add_parser("export", help="Write passages and embeddings to a new JSONL file")
     export.add_argument("project", type=Path)
@@ -157,6 +156,11 @@ def cli():
         if args.operation == "init":
             init(args.directory)
             print("Created", args.directory)
+        elif args.operation == "relay":
+            router = Connect.load(args.project)
+            action = router.relay if args.send else router.preview_relay
+            result = action(args.source, args.destination, args.topic, limit=args.limit)
+            print(json.dumps(dict(preview=not args.send, **result), indent=2))
         elif args.operation == "export":
             router = Connect.load(args.project)
             cursor = count = 0
@@ -174,8 +178,10 @@ def cli():
         elif args.operation == "catalog":
             print(json.dumps(SALT.catalog(), indent=2))
         elif args.operation == "demo":
-            result = demo()
-            if args.json:
+            result = demo(for_report=bool(args.open or args.html))
+            if args.open or args.html:
+                _show_demo(result, args.html)
+            elif args.json:
                 print(json.dumps(result))
             else:
                 for group in result["stock"]:
@@ -194,7 +200,7 @@ def cli():
             report = router.monitor(verify=args.verify)
             if args.html:
                 with args.html.open("x", encoding="utf-8") as stream:
-                    stream.write(html_report(report))
+                    stream.write(html_report(report, permissions=router.permissions()))
                 print("Saved", args.html)
             else:
                 print(json.dumps(report, indent=2))

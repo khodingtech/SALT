@@ -71,7 +71,7 @@ class PlatformTests(unittest.TestCase):
 
     def test_retry_after_destination_commit(self):
         self.app.events.publish("alarm", "same-id", {"reading": 7})
-        with patch("salt_runtime.services.storage.Events.ack", side_effect=OSError):
+        with patch("salt_runtime.services.storage.Events._ack_many", side_effect=OSError):
             with self.assertRaises(OSError):
                 self.network.relay("shop", "desk", "alarm")
         self.assertEqual(len(self.app.events.pending()), 1)

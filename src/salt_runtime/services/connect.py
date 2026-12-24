@@ -129,8 +129,11 @@ class Connect:
         return {p: self.call(p, "monitor.snapshot", verify=verify, pending_limit=pending_limit)
                 for p, (_, methods) in self._products.items() if "monitor.snapshot" in methods}
 
-    def relay(self, source, destination, topic, *, limit=10):
-        """Host-only. Relay one topic to a different product and acknowledge after commit."""
+    def permissions(self):
+        """Return configured methods for every product, even when monitoring is disabled."""
+        return {name: sorted(methods) for name, (_, methods) in self._products.items()}
+
+    def _route(self, source, destination, topic, limit):
         _name(topic)
         integer("limit", limit, high=50)
         if source == destination or topic.startswith("relay/"):
@@ -140,6 +143,18 @@ class Connect:
         target, receiving = self._lookup(destination)
         if not {"events.pending", "events.ack"} <= methods or "events.publish_many" not in receiving:
             raise ValueError("Missing relay permissions.")
+        return origin, target, new_topic
+
+    def preview_relay(self, source, destination, topic, *, limit=10):
+        """Check routing permissions and count the next batch without reserving it."""
+        origin, _, new_topic = self._route(source, destination, topic, limit)
+        count = origin.events._preview_pending(topic, limit)
+        return dict(source=source, destination=destination, destination_topic=new_topic,
+                    limit=limit, ready=count)
+
+    def relay(self, source, destination, topic, *, limit=10):
+        """Host-only. Relay one topic to a different product and acknowledge after commit."""
+        origin, target, new_topic = self._route(source, destination, topic, limit)
         pending = origin.events.pending(topic=topic, limit=limit)
         if not pending:
             return dict(delivered=0, created=0, acknowledged=0)
@@ -149,6 +164,6 @@ class Connect:
             items.append(dict(topic=new_topic, event_id="relay:" + sha256(token.encode()).hexdigest(),
                               payload=row["payload"]))
         receipts = target.events.publish_many(items)
-        acked = sum(origin.events.ack(row["event_id"]) for row in pending)
+        acked = origin.events._ack_many([row["event_id"] for row in pending])
         return dict(delivered=len(items), created=sum(r["created"] for r in receipts),
                     acknowledged=acked)

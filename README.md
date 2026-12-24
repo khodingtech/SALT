@@ -1,6 +1,13 @@
 # SALT
 
-**SALT** is an offline-first Python runtime from Khoding Technologies for resumable local jobs and workflows.
+**SALT** is a library of tools from Khoding Technologies. Apps can use it to
+process data, pass messages between products, search documents and resume
+interrupted work on one computer.
+
+**Try the offline demo on Windows.** With Python 3.10+ installed, double-click
+**Start-SALT-Demo.cmd** in the downloaded project. A fictional shop finds its
+lowest stock item, sends a staff alert and looks up the reorder procedure.
+The report opens locally in your browser. [See how to connect your own products](docs/PLATFORM.md).
 
 ## Studio 1.1.0
 
