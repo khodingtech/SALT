@@ -63,3 +63,8 @@ errors exit 1. Both return api_version and error on stderr. Integrations
 should check api_version and tolerate extra fields. API version is independent
 of the distribution version. Existing salt-serial, salt-runtime and salt-flow
 commands keep their original output formats.
+
+## Application services preview
+
+For persistent app settings, device readings and Python or Node integration,
+see [SALT as a library of local services](SERVICES.md).
