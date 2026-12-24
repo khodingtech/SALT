@@ -1,0 +1,5 @@
+SALT workload files describe explicitly allowed operations. The runtime does not
+execute arbitrary code from an untrusted task file. The RAG prototype only reads
+bounded UTF-8 text or Markdown files, ranks matching terms, and prints citations.
+Indexed text is treated as data, not executable instructions. The prototype is not
+registered as a SALT operation and does not train a language model.
