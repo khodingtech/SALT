@@ -11,6 +11,7 @@ import sqlite3
 from ..store import StoreError
 from .model import Studio
 from .builder import Builder
+from .inbox import manage, webhook
 from ..shield.validation import _object, _float, _structure
 from ..errors import InvalidWorkload
 
@@ -44,12 +45,16 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path.startswith("/v1/inboxes/"):
+            return webhook(self)
         if self.headers.get("Host") != self.server.host or self.path not in ASSETS:
             return self.send(404, {})
         filename, mime = ASSETS[self.path]
         self.send(200, Path(__file__).with_name(filename).read_bytes(), mime)
 
     def do_POST(self):
+        if self.path.startswith("/v1/inboxes/"):
+            return webhook(self)
         if (self.headers.get("Host") != self.server.host or
                 self.headers.get("Origin") != "http://" + self.server.host or
                 self.headers.get("Content-Type") != "application/json" or
@@ -69,8 +74,9 @@ class Handler(BaseHTTPRequestHandler):
                                          parse_constant=_float)
                     if type(request) is not dict:
                         raise ValueError("Expected a workflow request.")
-                    target = self.server.builder if self.path == "/pipeline" else self.server.automate
-                    return self.send(200, target.request(request))
+                    if self.path == "/automate":
+                        return self.send(200, manage(self.server, request))
+                    return self.send(200, self.server.builder.request(request))
                 except (ValueError, TypeError) as exc:
                     return self.send(400, {"error": str(exc)[:240]})
             if not 0 <= size <= (1600000 if self.path == "/save" else 4096):

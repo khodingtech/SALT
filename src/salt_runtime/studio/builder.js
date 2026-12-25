@@ -461,32 +461,99 @@ $("files").onclick=()=>{
   }
 })();
 
-$("automate").onclick = () => {
+function inboxPanel(key,data,refresh) {
+  const box=node("div",undefined,"inbox");
+  box.append(node("h3","Delivery inbox · "+data.waiting+" pending"),
+    node("p","Drop new CSV, XLSX or JSON files here, or choose a file below."),
+    node("code","salt-automate/"+key+".inbox/"),
+    node("p","Use a new filename for each delivery. Up to 256 KiB per file."));
+  if (data.warning) box.append(node("p",data.warning,"danger"));
+  const file=node("input");
+  file.id="deliveryFile";file.type="file";file.accept=".xlsx,.json,.csv";
+  file.setAttribute("aria-label","Send a file to "+key);
+  file.onchange=async()=>{
+    const f=file.files[0];
+    if (!f) return;
+    file.value="";
+    try {
+      if (f.size>262144) throw Error("Choose a file under 256 KiB.");
+      const bytes=new Uint8Array(await f.arrayBuffer());
+      let raw="";
+      for(let i=0;i<bytes.length;i+=8192) raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      await refresh("upload",key,{filename:f.name,content:btoa(raw)});
+    } catch(e) { $("dialogError").textContent=e.message; }
+  };
+  box.append(file);
+  const access=node("div");
+  const show=btn("Show local webhook",async()=>{
+    if (access.childElementCount) {
+      access.replaceChildren();show.textContent="Show local webhook";return;
+    }
+    try {
+      const {url,token}=await api("credentials",{name:key},"/automate");
+      access.append(node("p","Private to this inbox. The address and key expire when Studio closes. Keep the key out of shared scripts."),
+        node("pre",url+"\nAuthorization: Bearer "+token+"\nContent-Type: application/json\nIdempotency-Key: order-001"),
+        node("p","POST a full JSON input object. To check progress, GET the same address with /order-001 added, using the same key for authorization."));
+      show.textContent="Hide local webhook";
+    } catch(e) { $("dialogError").textContent=e.message; }
+  });
+  show.id="webhook";
+  box.append(show,access);
+  for(const delivery of data.recent) {
+    const row=node("div",undefined,"delivery");
+    row.append(node("span",delivery.key),node("strong",delivery.status));
+    box.append(row);
+  }
+  return box;
+}
+
+$("connectors").onclick=()=>automations(true);
+$("automate").onclick=()=>automations(false);
+function automations(connect) {
   const name=node("input"), trigger=node("select"), jobs=node("select"), detail=node("div");
   name.id="jobName"; name.placeholder="branch-sales"; name.maxLength=48;
   for (const [label,sec] of [["Every minute",60],["Every 15 minutes",900],["Every hour",3600],
-                             ["Every 24 hours",86400],["When the input file changes",0]]) {
+                             ["Every 24 hours",86400],["When the input file changes",0],["Connector inbox · files or apps","inbox"]]) {
     trigger.add(new Option(label,sec));
   }
+  trigger.id="trigger";
+  if(connect) trigger.value="inbox";
   const field=(text,input)=>{const n=node("label",text);n.append(input);return n;};
   const create=btn("Enable automation",()=>refresh("create",name.value.trim(),
-    {plan,inputs,seconds:Number(trigger.value)||null}),"primary");
+    {plan,inputs,seconds:Number(trigger.value)||null,inbox:trigger.value==="inbox"}),"primary");
   create.id="enableJob";
   const form=node("details"), title=node("summary","Schedule this workflow");
-  form.append(title,node("p","This saves a private copy of the current steps and inputs. It runs once now, then on your trigger. Later edits in the builder stay separate."),
-              field("Name",name),field("Run again",trigger),create);
+  const help=node("p");
+  trigger.onchange=()=>{
+    const inbox=trigger.value==="inbox";
+    title.textContent=inbox?"Connect this workflow":"Schedule this workflow";
+    create.textContent=inbox?"Create inbox":"Enable automation";
+    help.textContent=inbox?
+      "The workflow waits for data. CSV and Excel replace the records in Inputs and keep your question. JSON supplies all inputs. Try Branch sales for a spreadsheet or Machine alerts for JSON.":
+      "Save a private copy of the steps and inputs. It runs once now, then on your trigger. Later edits in the builder stay separate.";
+  };
+  trigger.onchange();
+  form.open=connect;
+  form.append(title,help,field("Name",name),field("Trigger",trigger),create);
   jobs.id="jobs";detail.id="jobDetail";
   const picker=field("Saved automations",jobs);
   const time=ts=>new Date(ts*1000).toLocaleString();
   let busy=false, stamp="";
   async function refresh(action="view",key=jobs.value,params={},silent=false) {
-    if (busy) return;
+    if (busy) {
+      if (!silent) $("dialogError").textContent="Refreshing. Try again in a moment.";
+      return;
+    }
     busy=true;
     if (!silent) { $("dialogError").textContent=""; create.disabled=true; }
     try {
       const data=await api(action,{name:key||null,...params},"/automate");
       if (!detail.isConnected || (silent && key!==jobs.value)) return;
       if (action==="create") {form.open=false;name.value="";}
+      if(data.delivery) {
+        $("dialogError").textContent=data.delivery.created ? "" : "Already received. No additional run queued.";
+        delete data.delivery;
+      }
       const signature=JSON.stringify([key,data]);
       if (signature===stamp && silent) return;
       stamp=signature;
@@ -495,16 +562,24 @@ $("automate").onclick = () => {
       if (!data.jobs.length) {
         form.open=true;detail.replaceChildren(node("p","No active schedules in this workspace."));return;
       }
-      if (!key) {busy=false;return await refresh("view",jobs.value);}
+      if (!key) {
+        const first=connect && data.jobs.find(x=>x.seconds===0);
+        busy=false;return await refresh("view",first?first.name:jobs.value);
+      }
       jobs.value=key;
       const j=data.jobs.find(x=>x.name===key);
-      const state=j.paused?"Paused":({done:"Completed",queued:"Queued",running:"Running",
+      const state=j.paused?"Paused":({waiting:"Waiting for a delivery",done:"Completed",queued:"Queued",running:"Running",
                           retrying:"Waiting to retry",failed:"Stopped"}[j.status]);
       const status=node("div",state,"banner "+(j.error?"failure":"success"));
       status.id="jobStatus";
       detail.replaceChildren(status);
       if (data.warning) detail.append(node("p",data.warning,"danger"));
-      if (j.seconds===null) detail.append(node("p","Watched file in this workspace"),
+      if (data.inbox) {
+        detail.append(inboxPanel(key,data.inbox,refresh));
+        if (data.inbox.waiting && !j.paused && ["waiting","done"].includes(j.status))
+          status.textContent="Delivery queued";
+      }
+      else if (j.seconds===null) detail.append(node("p","Watched file in this workspace"),
          node("code","salt-automate/"+j.name+".inputs.json"));
       else detail.append(node("p","Interval · "+j.seconds+" seconds"));
       if (!j.paused && (j.status==="retrying" || (j.seconds && j.status==="done")))
@@ -518,6 +593,7 @@ $("automate").onclick = () => {
       const controls=node("div",undefined,"row");
       const control=(text,action)=>{
         const b=btn(text,()=>{
+          if (action==="skip" && !confirm("Leave this delivery failed and continue to the next? Earlier writes will remain.")) return;
           if (action==="now" && ["failed","retrying"].includes(j.status) &&
               !confirm("Start a new run with current inputs? Earlier writes will remain.")) return;
           refresh(action,key);
@@ -526,7 +602,8 @@ $("automate").onclick = () => {
       };
       if (j.status!=="failed") control(j.paused?"Resume":"Pause",j.paused?"resume":"pause");
       if (j.status==="failed") control("Retry saved run","retry");
-      if (!j.paused && j.status!=="running") control("Run now","now");
+      if (data.inbox && j.status==="failed") control("Skip failed delivery","skip");
+      if (!data.inbox && !j.paused && j.status!=="running") control("Run now","now");
       detail.append(controls);
       if (data.preview!==null) {
         let output=data.preview;
@@ -546,9 +623,9 @@ $("automate").onclick = () => {
     finally {busy=false;create.disabled=false;}
   }
   jobs.onchange=()=>refresh();
-  showDialog("SALT Automate",node("p","Keep Studio running on this computer. It can work with the browser closed. Pausing lets a running job finish."),
+  showDialog(connect?"SALT Connectors":"SALT Automate",node("p","Keep Studio running on this computer. It can work with the browser closed. Pausing lets a running job finish."),
     form,picker,detail);
   const timer=setInterval(()=>refresh("view",jobs.value,{},true),2000);
   $("dialog").addEventListener("close",()=>clearInterval(timer),{once:true});
   refresh();
-};
+}

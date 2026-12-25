@@ -1,4 +1,4 @@
-# SALT Automate · services.8 preview
+# SALT Automate · services.9 preview
 
 SALT can repeat a workflow while your PC is awake. It works offline with
 Python 3.10+ and SQLite. There are no extra packages, GPU requirements,
@@ -105,3 +105,10 @@ engine.create("demo", *template("business"), seconds=60)
 engine.tick()
 print(engine.view("demo")["preview"])
 ```
+
+## Receive separate deliveries
+
+Use [Connectors](CONNECTORS.md) for files and app requests that must be
+queued separately. Each inbox uses one of the 32 schedule slots. Inboxes
+wait for their first delivery. They never run the builder's sample inputs
+on creation. Use one worker version across all processes in a workspace.

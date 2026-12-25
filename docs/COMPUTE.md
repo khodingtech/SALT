@@ -17,7 +17,7 @@ Run `python benchmark_compute.py` for the speed comparison.
 
 ## Add it to a Python app
 
-With the services.8 wheel installed, run this in a fresh test folder.
+With the services.9 wheel installed, run this in a fresh test folder.
 
 ```python
 from salt_runtime import SALT

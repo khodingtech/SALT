@@ -67,6 +67,24 @@ SCRIPT = b"""
     get("job-resume").click();
     await wait(()=>get("jobStatus")?.textContent==="Completed","resume");
     get("close").click();
+    get("workflow").value="business";
+    get("workflow").dispatchEvent(new Event("change"));
+    get("connectors").click();
+    await wait(()=>get("jobs")?.value==="demo" && !get("enableJob").disabled,"inbox form");
+    assert(get("trigger").value==="inbox","selected trigger");
+    get("jobName").value="counter";
+    get("enableJob").click();
+    await wait(()=>get("deliveryFile") && !get("enableJob").disabled,"inbox created");
+    const files=new DataTransfer();
+    files.items.add(new File([["id,branch,sales,units","S1,Acornhoek,1250.50,2"].join(String.fromCharCode(10))],
+                              "day1.csv",{type:"text/csv"}));
+    get("deliveryFile").files=files.files;
+    get("deliveryFile").dispatchEvent(new Event("change"));
+    await wait(()=>get("jobDetail").textContent.includes("1250.50"), "CSV through connector");
+    assert(get("jobDetail").textContent.includes("file.day1.csv"),"delivery receipt");
+    get("webhook").click();
+    await wait(()=>get("jobDetail").textContent.includes("/v1/inboxes/counter"),"webhook details");
+    get("close").click();
     assert(document.body.scrollWidth <= innerWidth, "page width");
   } catch (e) { message = String(e).slice(0,150); }
   await fetch("/test-result", {method:"POST", headers:{"Authorization":"Bearer "+sessionStorage.getItem("salt")},
@@ -121,7 +139,7 @@ def check():
             assert server.finished.wait(35), "Studio browser test timed out"
             assert server.result == "passed", server.result
             assert (Path(folder)/"test-copy.pipeline.json").is_file()
-            print("::notice::Studio browser passed sales, machine, edit, drop, undo, save, results, scheduling, pause and resume")
+            print("::notice::Studio browser passed sales, machine, edit, drop, undo, save, results, scheduling, pause, resume, CSV inbox and webhook details")
         finally:
             proc.terminate()
             proc.wait(timeout=10)

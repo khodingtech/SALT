@@ -127,3 +127,11 @@ drag and drop. [Read the walkthrough](docs/BUILDER.md).
 Choose **Automate** in the builder to keep a workflow running on a timer or
 when its input file changes. [Try the machine alert demo](docs/AUTOMATE.md)
 and see how to pause, inspect or recover a run on your own computer.
+
+## SALT Connectors
+
+Open **Start-Builder.cmd**, choose **Branch sales**, then **Connectors**.
+Name the inbox **shop** and choose **Create inbox**. Send
+[the sample CSV](examples/connectors/sales.csv) and watch the workflow
+answer a sales question. [Connect another app](docs/CONNECTORS.md) with
+local webhooks, file drops, Python, REST, SQLite or SALT events.

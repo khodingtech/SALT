@@ -96,6 +96,8 @@ class Automate:
             raise ValueError("Choose an existing workspace.")
         self.clock = clock
         self.warning = None
+        from .connectors import Connectors
+        self.connectors = Connectors(self)
 
     @property
     def root(self):
@@ -114,12 +116,16 @@ class Automate:
             _child(folder, db)
         return SALT(folder)
 
-    def create(self, name, plan, inputs, *, seconds=60):
-        """Use seconds=None to watch the generated input file. Run once immediately."""
+    def create(self, name, plan, inputs, *, seconds=60, inbox=False):
+        """Timers and single-file watches run immediately. Inboxes wait for delivery."""
+        if type(inbox) is not bool:
+            raise ValueError("Expected a boolean inbox option.")
         if (type(name) is not str or not re.fullmatch("[A-Za-z][A-Za-z0-9_-]{0,47}", name)
                 or re.fullmatch("CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]", name, re.I)):
             raise ValueError("Start with a letter. Use up to 48 letters, digits, - or _.")
-        if seconds is not None:
+        if inbox:
+            seconds = 0
+        elif seconds is not None:
             integer("seconds", seconds, low=10, high=86400)
         raw = _json(inputs).encode()
         data = _inputs(raw)
@@ -132,11 +138,17 @@ class Automate:
                 raise ValueError("Name already in use. Choose another.")
             if db.execute("SELECT count(*) FROM schedules").fetchone()[0] >= 32:
                 raise ValueError("Limit of 32 schedules per workspace.")
-            if seconds is None:
+            if inbox:
+                from .connectors import register
+                register(db, name, inputs)
+                self.connectors.folder(name).mkdir()
+                data = "{}"
+            elif seconds is None:
                 with self._file(name).open("xb") as f:
                     f.write(raw)
-            db.execute("""INSERT INTO schedules(name,plan,inputs,seconds,digest,due)
-                       VALUES(?,?,?,?,?,?)""", (name, spec, data, seconds, None, self.clock()))
+            db.execute("""INSERT INTO schedules(name,plan,inputs,seconds,digest,due,status)
+                       VALUES(?,?,?,?,?,?,?)""", (name, spec, data, seconds, None, self.clock(),
+                                                  "waiting" if inbox else "queued"))
 
     def view(self, name=None):
         with self._db() as db:
@@ -146,6 +158,9 @@ class Automate:
             if name is not None:
                 if name not in [j["name"] for j in jobs]:
                     raise ValueError("Choose a schedule.")
+                if any(j["name"] == name and j["seconds"] == 0 for j in jobs):
+                    from .connectors import summary
+                    result["inbox"] = summary(db, name)
                 result["history"] = [dict(r) for r in db.execute(
                     """SELECT run,attempt,started,finished,status,error,step FROM history
                        WHERE name=? ORDER BY id DESC LIMIT 100""", (name,))]
@@ -160,7 +175,12 @@ class Automate:
                 raise ValueError("Choose a schedule.")
             if action in ("pause", "resume"):
                 db.execute("UPDATE schedules SET paused=? WHERE name=?", (action == "pause", name))
-            elif action == "now" and job["status"] != "running":
+            elif action == "skip" and job["seconds"] == 0 and job["status"] == "failed":
+                from .connectors import finish
+                finish(db, job, "skipped", job["error"])
+                db.execute("""UPDATE schedules SET status='waiting',run=NULL,inputs='{}',
+                           error=NULL,attempt=0 WHERE name=?""", (name,))
+            elif action == "now" and job["seconds"] != 0 and job["status"] != "running":
                 # Discard the retry cursor only when explicitly starting fresh.
                 db.execute("""UPDATE schedules SET paused=0,run=NULL,attempt=0,status='queued',
                            error=NULL,due=? WHERE name=?""", (self.clock(), name))
@@ -175,7 +195,8 @@ class Automate:
         if name is not None and type(name) is not str:
             raise ValueError("Choose a schedule.")
         if action == "create":
-            self.create(name, body["plan"], body["inputs"], seconds=body["seconds"])
+            self.create(name, body["plan"], body["inputs"], seconds=body.get("seconds", 60),
+                        inbox=body.get("inbox", False))
         elif action != "view":
             self.control(name, action)
         return self.view(name)
@@ -190,13 +211,15 @@ class Automate:
                 db.execute("""UPDATE history SET status='interrupted',finished=?
                            WHERE name=? AND status='running'""", (now, name))
                 if j["attempt"] >= 3:
+                    from .connectors import finish
+                    finish(db, j, "failed", "interrupted")
                     db.execute("UPDATE schedules SET status='failed',error='interrupted' WHERE name=?",
                                (name,))
                     return
             elif j["run"] or j["seconds"]:
                 if j["due"] > now:
                     return
-            else:
+            elif j["seconds"] is None:
                 try:
                     path = self._file(name)
                     if not path.is_file():
@@ -215,6 +238,10 @@ class Automate:
                         db.execute("UPDATE schedules SET error='invalid_file' WHERE name=?", (name,))
                     return
             j["run"] = j["run"] or uuid.uuid4().hex
+            if j["seconds"] == 0:
+                from .connectors import claim
+                if not claim(db, j):
+                    return
             j["attempt"] += 1
             db.execute("""UPDATE schedules SET status='running',run=:run,attempt=:attempt,
                        inputs=:inputs,digest=:digest,error=NULL,preview=NULL WHERE name=:name""", j)
@@ -246,6 +273,9 @@ class Automate:
             status = "retrying"
             due = now + (5 if j["attempt"] == 1 else 15)
         with self._db(True) as db:
+            if j["seconds"] == 0:
+                from .connectors import finish
+                finish(db, j, status, error, preview)
             db.execute("""UPDATE history SET finished=?,status=?,error=?,step=?
                        WHERE name=? AND status='running'""", (now, status, error, step, j["name"]))
             db.execute("""UPDATE schedules SET status=?,error=?,preview=?,due=?,run=?,attempt=?
@@ -259,9 +289,10 @@ class Automate:
         count = 0
         with _session(_child(self.root, "worker.db"), write=True, application=0x534C5439, schema=()):
             with self._db() as db:
-                names = [r[0] for r in db.execute(
-                    "SELECT name FROM schedules WHERE paused=0 AND status!='failed' ORDER BY due")]
-            for name in names:
+                jobs = db.execute("SELECT name,seconds FROM schedules WHERE paused=0 AND status!='failed' ORDER BY due").fetchall()
+            for name, seconds in jobs:
+                if seconds == 0:
+                    self.connectors.scan(name)
                 job = self._claim(name)
                 if job:
                     self._execute(job)
@@ -283,7 +314,7 @@ class Automate:
 def cli():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["worker", "tick", "list", "history", "pause",
-                                           "resume", "retry", "now"])
+                                           "resume", "retry", "now", "skip"])
     parser.add_argument("name", nargs="?")
     parser.add_argument("--folder", default=".")
     args = parser.parse_args()

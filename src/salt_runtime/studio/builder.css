@@ -92,3 +92,10 @@ header{height:auto;gap:12px;flex-wrap:wrap;padding:10px 14px}.brand{font-size:17
 .attempts>div{border-top:1px solid var(--edge);padding:9px 0}
 .attempts small{display:block;color:var(--muted)}
 #dialogBody details p{margin:10px 0}
+.inbox{border:1px solid var(--edge);padding:12px;border-radius:10px}
+.inbox p{color:var(--muted);margin:6px 0;font-size:13px}
+.inbox code{color:var(--teal);font-weight:600}
+.inbox input{margin:6px 0}
+.inbox .danger{color:#972e1c}
+.delivery{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--edge);padding:6px 0}
+.delivery strong{color:var(--teal)}
