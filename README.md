@@ -108,3 +108,10 @@ Calculate several totals in a single pass, reuse recent reports after an app
 restart and embed repeated text once per batch. Try `python salt_kit.py demo`.
 Compare small and large workloads on your computer with `python benchmark_compute.py`.
 See the [Compute and Cache guide](docs/COMPUTE.md) for code and limits.
+
+## SALT Structure, Pipeline and Bridge preview
+
+Run `python salt_kit.py showcase` or double-click **Start-SALT-Pipelines.cmd**
+on Windows. See a fictional shop answer a sales question and a machine gateway
+queue a fault alert. [Build your first workflow](docs/PIPELINES.md) with
+Python records, SQLite, optional Pandas, Node.js or PowerShell.

@@ -38,6 +38,24 @@ def main():
         assert json.loads(run_kit("demo", "--json"))["compute"]["cache"] == "hit"
         run_kit("demo", "--html", "demo.html")
         assert "shop-handbook" in (Path(tmp) / "demo.html").read_text(encoding="utf-8")
+        assert b"Acornhoek" in run_kit("showcase")
+        for kind in ("business", "machine"):
+            run_kit("init", kind, "--template", kind)
+            work = Path(tmp) / kind
+            args = ("pipeline", kind+"/salt.json", "app", kind+"/pipelines/main.json",
+                    "--inputs", kind+"/inputs/sample.json")
+            assert json.loads(run_kit(*args, "--dry-run"))["dry_run"]
+            assert json.loads(run_kit(*args))["ok"]
+            assert json.loads(subprocess.check_output([sys.executable, "main.py"],
+                                                      cwd=work, timeout=20))["ok"]
+            subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+                           cwd=work, check=True, timeout=20)
+        answer = json.loads(run_kit("question", "business/salt.json", "app", "orders", "total sales"))
+        assert answer["values"][0]["value"] == "3900.50"
+        if sys.platform == "win32":
+            test = Path(__file__).resolve().with_name("check_bridge.ps1")
+            subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
+                            str(test), sys.executable], cwd=tmp, timeout=30, check=True)
         run_kit("init", "starter")
         relay = ("relay", "starter/salt.json", "shop", "desk", "stock")
         message = {"method": "events.publish_many", "params": {"events": [
@@ -57,6 +75,13 @@ def main():
             adapter = Path(__file__).resolve().parents[1] / "integrations/node/salt.mjs"
             program = """
                 const {connect, connectProject} = await import(process.argv[1]);
+                const {readFileSync} = await import("node:fs");
+                const read = path => JSON.parse(readFileSync(path, "utf8"));
+                const business = connectProject("business/salt.json", "app", {python:process.argv[2]});
+                const pipeline = await business.pipeline(read("business/pipelines/main.json"),
+                                                        read("business/inputs/sample.json"));
+                if (!pipeline.ok || pipeline.output.values[0].value !== "2100.50")
+                    throw Error("Pipeline failed");
                 const desk = connectProject("starter/salt.json", "desk", {python:process.argv[2]});
                 const results = await desk.batch([
                   {method:"rag.index", params:{source:"policy",text:"Stock alerts go to managers."}},

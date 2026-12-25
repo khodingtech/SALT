@@ -51,5 +51,6 @@ function client(selection, python, script) {
   };
   const call = (method, params = {}) => send({ method, params });
   call.batch = requests => send({ batch: requests });
+  call.pipeline = (pipeline, inputs = {}, dry_run = false) => send({pipeline, inputs, dry_run});
   return call;
 }

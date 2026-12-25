@@ -18,6 +18,14 @@ def handle(folder, raw, *, project=None, product=None):
         req = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_object,
                          parse_constant=_float, parse_float=_float)
         is_batch = type(req) is dict and set(req) == {"batch"}
+        if type(req) is dict and "pipeline" in req:
+            if set(req) - {"pipeline", "inputs", "dry_run"}:
+                raise ValueError("Unknown workflow field.")
+            params = dict(plan=req["pipeline"], inputs=req.get("inputs", {}),
+                          dry_run=req.get("dry_run", False))
+            if project is not None:
+                return Connect.load(project).pipeline(product, **params)
+            return SALT(folder).pipeline(**params)
         if project is not None:
             router = Connect.load(project)
             if is_batch:

@@ -28,6 +28,10 @@ class SALT:
         self.state = State(self.folder / "app.db")
         self.events = Events(self.folder / "app.db")
 
+    def pipeline(self, plan, inputs=None, *, dry_run=False):
+        from .pipeline import run
+        return run(self, self.catalog(), plan, inputs, dry_run=dry_run)
+
     @property
     def jobs(self):
         """Original SDK client with a separate runtime database."""
@@ -67,6 +71,8 @@ class SALT:
             "rag.search": "Retrieve ranked passages in one collection.",
             "rag.answer": "Return source sentences, citations and AI context.",
             "rag.delete": "Remove an indexed source.",
+            "data.import_records": "Import a list of JSON records using a fixed schema.",
+            "data.answer": "Calculate a supported question from accepted records.",
             "data.import_csv": "Validate CSV text and resume an insert-only import.",
             "data.status": "Read a saved import report by import ID.",
             "data.rows": "Page through accepted records in one dataset.",

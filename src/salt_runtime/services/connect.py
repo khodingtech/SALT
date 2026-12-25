@@ -125,6 +125,41 @@ class Connect:
         app, allowed = self._lookup(product)
         return batch(app, requests, allowed)
 
+    def pipeline(self, product, plan, inputs=None, *, dry_run=False):
+        from .pipeline import run
+        app, allowed = self._lookup(product)
+        return run(app, allowed, plan, inputs, dry_run=dry_run)
+
+    def consume(self, product, topic, plan, *, limit=1):
+        """Host-only, single consumer. Stop at the first unsuccessful event."""
+        _name(topic)
+        integer("limit", limit, high=10)
+        _, methods = self._lookup(product)
+        if not {"events.pending", "events.ack"} <= methods:
+            raise ValueError("Missing consumer permissions.")
+        self.pipeline(product, plan, dry_run=True)
+        for step in plan["steps"]:
+            method = step["method"]
+            if method in ("events.ack", "events.publish_many"):
+                raise ValueError("The consumer owns acknowledgements and batch delivery.")
+            if method == "events.publish":
+                dest = step["params"]["topic"]
+                if not isinstance(dest, str) or dest == topic:
+                    raise ValueError("Choose a different, fixed output topic.")
+        pending = self.call(product, "events.pending", topic=topic, limit=limit)
+        done = 0
+        for event in pending:
+            if type(event["payload"]) is not dict:
+                return dict(ok=False, acknowledged=done, error="expected_object")
+            result = self.pipeline(product, plan, event["payload"])
+            if not result["ok"]:
+                return dict(ok=False, acknowledged=done, error=result["error"],
+                            failed_step=result["failed_step"])
+            if not self.call(product, "events.ack", event_id=event["event_id"]):
+                return dict(ok=False, acknowledged=done, error="competing_consumer")
+            done += 1
+        return dict(ok=True, acknowledged=done)
+
     def monitor(self, *, verify=False, pending_limit=100):
         return {p: self.call(p, "monitor.snapshot", verify=verify, pending_limit=pending_limit)
                 for p, (_, methods) in self._products.items() if "monitor.snapshot" in methods}

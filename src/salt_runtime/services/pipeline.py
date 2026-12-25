@@ -1,0 +1,130 @@
+"""Small, ordered service workflows for a single registered product."""
+import json
+import re
+
+from .connect import _bind, _result
+from ..shield.validation import _structure
+
+MAX_BYTES = 4 * 1024 * 1024
+ID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,47}")
+
+
+def _size(value, limit):
+    size = 0
+    for piece in json.JSONEncoder(allow_nan=False).iterencode(value):
+        size += len(piece)
+        if size > limit:
+            raise ValueError("Workflow size limit exceeded.")
+    return size
+
+
+def _ref(path, known):
+    if type(path) is not str or len(path) > 256:
+        raise ValueError("Expected a step reference.")
+    parts = path.split(".")
+    if parts[0] not in known or any(not ID.fullmatch(p) and not re.fullmatch(r"[0-9]{1,5}", p)
+                                    for p in parts):
+        raise ValueError("Use inputs or a previous step.")
+    return parts
+
+
+def _visit(value, lookup):
+    if type(value) is dict:
+        if "$ref" in value:
+            if len(value) != 1:
+                raise ValueError("A reference must stand alone.")
+            return lookup(value["$ref"])
+        return {k: _visit(v, lookup) for k, v in value.items()}
+    if type(value) is list:
+        return [_visit(v, lookup) for v in value]
+    return value
+
+
+def _validate(app, allowed, plan):
+    if (type(plan) is not dict or set(plan) != {"version", "steps", "output"}
+            or type(plan["version"]) is not int or plan["version"] != 1
+            or type(plan["steps"]) is not list or not 1 <= len(plan["steps"]) <= 20):
+        raise ValueError("Use a version 1 pipeline with 1 to 20 steps and an output.")
+    known = {"inputs"}
+    for step in plan["steps"]:
+        if (type(step) is not dict or set(step) - {"id", "method", "params", "when", "require"}
+                or type(step.get("id")) is not str or not ID.fullmatch(step["id"])
+                or step["id"] in known):
+            raise ValueError("Invalid or duplicate step.")
+        for test in ("when", "require"):
+            if test in step:
+                condition = step[test]
+                if type(condition) is not dict or set(condition) != {"ref", "equals"}:
+                    raise ValueError("Expected ref and equals.")
+                _ref(condition["ref"], known)
+        params = step.get("params", {})
+        if type(params) is not dict or "$ref" in params:
+            raise ValueError("Expected named arguments.")
+        _visit(params, lambda path: _ref(path, known))
+        _bind(app, {"method": step.get("method"), "params": params}, allowed)
+        known.add(step["id"])
+    _ref(plan["output"], known)
+
+
+def run(app, allowed, plan, inputs=None, *, dry_run=False):
+    """Preflight all calls. Each successful step keeps its own commit boundary."""
+    inputs = {} if inputs is None else inputs
+    if type(inputs) is not dict or type(dry_run) is not bool:
+        raise ValueError("Expected an input object and a boolean dry_run.")
+    for obj in (plan, inputs):
+        _size(obj, MAX_BYTES)
+        _structure(json.dumps(obj, allow_nan=False).encode())
+    _validate(app, set(app.catalog()).intersection(allowed), plan)
+    if dry_run:
+        return dict(ok=True, dry_run=True, steps=[s["id"] for s in plan["steps"]])
+    values, trace, remaining = {"inputs": inputs}, [], MAX_BYTES
+
+    def lookup(path):
+        parts = path.split(".")
+        current = values[parts[0]]
+        for part in parts[1:]:
+            if type(current) is list and part.isdigit() and int(part) < len(current):
+                current = current[int(part)]
+            elif type(current) is dict and part in current:
+                current = current[part]
+            else:
+                raise ValueError("Missing field.")
+        return current
+
+    def matches(test):
+        value = lookup(test["ref"])
+        return type(value) is type(test["equals"]) and value == test["equals"]
+
+    def fail(code):
+        trace[-1]["status"] = "failed"
+        return dict(ok=False, failed_step=trace[-1]["id"], error=code, steps=trace)
+
+    for step in plan["steps"]:
+        name = step["id"]
+        trace.append(dict(id=name, method=step["method"], status="pending"))
+        try:
+            if "when" in step and not matches(step["when"]):
+                values[name] = None
+                trace[-1]["status"] = "skipped"
+                continue
+            if "require" in step and not matches(step["require"]):
+                return fail("condition_failed")
+            params = _visit(step.get("params", {}), lookup)
+            _size(params, MAX_BYTES)
+        except (ValueError, TypeError, RecursionError):
+            return fail("invalid_input")
+        target, args = _bind(app, dict(method=step["method"], params=params), allowed)
+        reply = _result(lambda: target(**args))
+        if "error" in reply:
+            return fail(reply["error"])
+        try:
+            remaining -= _size(reply["result"], remaining)
+        except ValueError:
+            return fail("response_limit")
+        values[name] = reply["result"]
+        trace[-1]["status"] = "done"
+    try:
+        output = lookup(plan["output"])
+    except ValueError:
+        return dict(ok=False, failed_step="output", error="missing_output", steps=trace)
+    return dict(ok=True, steps=trace, output=output)

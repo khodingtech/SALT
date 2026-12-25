@@ -138,6 +138,27 @@ class Data:
     def _db(self, write=False):
         return _session(self._path, write=write, application=APP_ID, schema=SCHEMA)
 
+    def import_records(self, dataset, records, *, schema, key, batch_size=100):
+        from .sources import records as ingest
+        return ingest(self, dataset, records, schema=schema, key=key, batch_size=batch_size)
+
+    def import_sqlite(self, dataset, path, query, *, schema, key, params=(), batch_size=100):
+        from .sources import sqlite_source
+        return sqlite_source(self, dataset, path, query, schema=schema, key=key,
+                             params=params, batch_size=batch_size)
+
+    def import_frame(self, dataset, frame, *, schema, key, batch_size=100):
+        from .sources import frame_source
+        return frame_source(self, dataset, frame, schema=schema, key=key, batch_size=batch_size)
+
+    def frames(self, dataset, *, page_size=50):
+        from .sources import frames
+        return frames(self, dataset, page_size=page_size)
+
+    def answer(self, dataset, question):
+        from .questions import answer
+        return answer(self, dataset, question)
+
     def import_csv(self, dataset, text, *, key, schema, batch_size=100, max_batches=None):
         """Commit rows, errors and progress together. Replay with identical input to resume."""
         integer("batch_size", batch_size, high=1000)
