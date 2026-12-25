@@ -66,9 +66,18 @@ SCRIPT = b"""
     await wait(()=>get("jobStatus")?.textContent==="Paused","pause");
     get("job-resume").click();
     await wait(()=>get("jobStatus")?.textContent==="Completed","resume");
+    const closed = new Promise(resolve=>get("dialog").addEventListener("close",resolve,{once:true}));
     get("close").click();
-    get("workflow").value="business";
-    get("workflow").dispatchEvent(new Event("change"));
+    await closed;
+    // The earlier input edit is intentionally separate from the saved plan.
+    // Approve discarding only this disposable fixture when switching templates.
+    const originalConfirm=window.confirm;
+    try {
+      window.confirm=question=>question.startsWith("Replace the current edits?");
+      get("workflow").value="business";
+      get("workflow").dispatchEvent(new Event("change"));
+    } finally { window.confirm=originalConfirm; }
+    assert(get("workflow").value==="business","switched to sales");
     get("connectors").click();
     await wait(()=>get("jobs")?.value==="demo" && !get("enableJob").disabled,"inbox form");
     assert(get("trigger").value==="inbox","selected trigger");
