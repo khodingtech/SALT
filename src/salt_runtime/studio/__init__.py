@@ -4,6 +4,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import secrets
+import threading
+from ..services.automate import Automate
 
 import sqlite3
 from ..store import StoreError
@@ -57,7 +59,7 @@ class Handler(BaseHTTPRequestHandler):
         model = self.server.model
         try:
             size = int(self.headers.get("Content-Length", "-1"))
-            if self.path == "/pipeline":
+            if self.path in ("/pipeline", "/automate"):
                 if not 0 < size <= 512 * 1024:
                     return self.send(400, {"error": "Keep the request under 512 KiB."})
                 try:
@@ -67,7 +69,8 @@ class Handler(BaseHTTPRequestHandler):
                                          parse_constant=_float)
                     if type(request) is not dict:
                         raise ValueError("Expected a workflow request.")
-                    return self.send(200, self.server.builder.request(request))
+                    target = self.server.builder if self.path == "/pipeline" else self.server.automate
+                    return self.send(200, target.request(request))
                 except (ValueError, TypeError) as exc:
                     return self.send(400, {"error": str(exc)[:240]})
             if not 0 <= size <= (1600000 if self.path == "/save" else 4096):
@@ -129,6 +132,7 @@ def serve(model, port=0):
     server.token = secrets.token_urlsafe(32)
     server.model = model
     server.builder = Builder(model.files)
+    server.automate = Automate(model.files.folder)
     return server
 
 
@@ -151,9 +155,15 @@ def cli():
         if args.open:
             import webbrowser
             webbrowser.open(url)
+        stop = threading.Event()
+        worker = threading.Thread(target=server.automate.worker, args=(stop,), name="SALT Automate")
+        worker.start()
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             model.cancel()
             if model.thread:
                 model.thread.join()
+        finally:
+            stop.set()
+            worker.join()

@@ -35,8 +35,8 @@ function icon(method) {
   n.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+groups[key][1]+'"/></svg>';
   return n;
 }
-async function api(action, params={}) {
-  const response = await fetch("/pipeline", {method:"POST",headers:{"Content-Type":"application/json",
+async function api(action, params={}, path="/pipeline") {
+  const response = await fetch(path, {method:"POST",headers:{"Content-Type":"application/json",
     Authorization:"Bearer "+token},body:JSON.stringify({action,...params})});
   const data = await response.json();
   if (!response.ok) throw Error(data.error || "Cannot reach Studio.");
@@ -460,3 +460,95 @@ $("files").onclick=()=>{
     $("error").textContent=e.message; $("error").hidden=false;
   }
 })();
+
+$("automate").onclick = () => {
+  const name=node("input"), trigger=node("select"), jobs=node("select"), detail=node("div");
+  name.id="jobName"; name.placeholder="branch-sales"; name.maxLength=48;
+  for (const [label,sec] of [["Every minute",60],["Every 15 minutes",900],["Every hour",3600],
+                             ["Every 24 hours",86400],["When the input file changes",0]]) {
+    trigger.add(new Option(label,sec));
+  }
+  const field=(text,input)=>{const n=node("label",text);n.append(input);return n;};
+  const create=btn("Enable automation",()=>refresh("create",name.value.trim(),
+    {plan,inputs,seconds:Number(trigger.value)||null}),"primary");
+  create.id="enableJob";
+  const form=node("details"), title=node("summary","Schedule this workflow");
+  form.append(title,node("p","This saves a private copy of the current steps and inputs. It runs once now, then on your trigger. Later edits in the builder stay separate."),
+              field("Name",name),field("Run again",trigger),create);
+  jobs.id="jobs";detail.id="jobDetail";
+  const picker=field("Saved automations",jobs);
+  const time=ts=>new Date(ts*1000).toLocaleString();
+  let busy=false, stamp="";
+  async function refresh(action="view",key=jobs.value,params={},silent=false) {
+    if (busy) return;
+    busy=true;
+    if (!silent) { $("dialogError").textContent=""; create.disabled=true; }
+    try {
+      const data=await api(action,{name:key||null,...params},"/automate");
+      if (!detail.isConnected || (silent && key!==jobs.value)) return;
+      if (action==="create") {form.open=false;name.value="";}
+      const signature=JSON.stringify([key,data]);
+      if (signature===stamp && silent) return;
+      stamp=signature;
+      picker.hidden=!data.jobs.length;
+      jobs.replaceChildren(...data.jobs.map(j=>new Option(j.name,j.name)));
+      if (!data.jobs.length) {
+        form.open=true;detail.replaceChildren(node("p","No active schedules in this workspace."));return;
+      }
+      if (!key) {busy=false;return await refresh("view",jobs.value);}
+      jobs.value=key;
+      const j=data.jobs.find(x=>x.name===key);
+      const state=j.paused?"Paused":({done:"Completed",queued:"Queued",running:"Running",
+                          retrying:"Waiting to retry",failed:"Stopped"}[j.status]);
+      const status=node("div",state,"banner "+(j.error?"failure":"success"));
+      status.id="jobStatus";
+      detail.replaceChildren(status);
+      if (data.warning) detail.append(node("p",data.warning,"danger"));
+      if (j.seconds===null) detail.append(node("p","Watched file in this workspace"),
+         node("code","salt-automate/"+j.name+".inputs.json"));
+      else detail.append(node("p","Interval · "+j.seconds+" seconds"));
+      if (!j.paused && (j.status==="retrying" || (j.seconds && j.status==="done")))
+        detail.append(node("p","Next attempt · "+time(j.due)));
+      if (j.error) {
+        const reason=j.error==="invalid_file"?"Waiting for a valid JSON input file under 256 KiB.":
+          j.error==="interrupted"?"Three attempts were interrupted. Check the machine before retrying.":
+          message(j);
+        detail.append(node("p",reason,"danger"));
+      }
+      const controls=node("div",undefined,"row");
+      const control=(text,action)=>{
+        const b=btn(text,()=>{
+          if (action==="now" && ["failed","retrying"].includes(j.status) &&
+              !confirm("Start a new run with current inputs? Earlier writes will remain.")) return;
+          refresh(action,key);
+        });
+        b.id="job-"+action;controls.append(b);
+      };
+      if (j.status!=="failed") control(j.paused?"Resume":"Pause",j.paused?"resume":"pause");
+      if (j.status==="failed") control("Retry saved run","retry");
+      if (!j.paused && j.status!=="running") control("Run now","now");
+      detail.append(controls);
+      if (data.preview!==null) {
+        let output=data.preview;
+        try {output=pretty(JSON.parse(output));} catch { /* truncated preview */ }
+        detail.append(node("h3","Latest output"),node("pre",output));
+      }
+      detail.append(node("h3","Recent attempts"));
+      const list=node("div",undefined,"attempts");
+      for (const entry of data.history) {
+        const row=node("div");
+        row.append(node("strong",entry.status+" · attempt "+entry.attempt),node("small",time(entry.started)));
+        if (entry.error) row.append(node("p",[entry.step,entry.error].filter(Boolean).join(" · "),"danger"));
+        list.append(row);
+      }
+      detail.append(list);
+    } catch(e) {if (detail.isConnected) $("dialogError").textContent=e.message;}
+    finally {busy=false;create.disabled=false;}
+  }
+  jobs.onchange=()=>refresh();
+  showDialog("SALT Automate",node("p","Keep Studio running on this computer. It can work with the browser closed. Pausing lets a running job finish."),
+    form,picker,detail);
+  const timer=setInterval(()=>refresh("view",jobs.value,{},true),2000);
+  $("dialog").addEventListener("close",()=>clearInterval(timer),{once:true});
+  refresh();
+};

@@ -86,3 +86,9 @@ header{height:auto;gap:12px;flex-wrap:wrap;padding:10px 14px}.brand{font-size:17
 #layout{display:flex;flex-direction:column}#canvas,#inspector{max-height:none;min-height:0}#route{flex:auto;max-height:64dvh}
 #inspector{border-top:1px solid var(--edge)}.space{display:none}#panel{padding:16px}.card{padding:8px}.drop{height:19px}
 }
+#jobDetail{overflow-wrap:anywhere;margin-top:14px}
+#jobDetail .banner{font-weight:650;margin:8px 0}
+#jobDetail .attempts{max-height:190px;overflow:auto}
+.attempts>div{border-top:1px solid var(--edge);padding:9px 0}
+.attempts small{display:block;color:var(--muted)}
+#dialogBody details p{margin:10px 0}

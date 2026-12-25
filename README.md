@@ -121,3 +121,9 @@ Python records, SQLite, optional Pandas, Node.js or PowerShell.
 With Python 3.10+ installed on Windows, double-click **Start-Builder.cmd**.
 Change sample sales, test a device alert or build a local pipeline using
 drag and drop. [Read the walkthrough](docs/BUILDER.md).
+
+## SALT Automate
+
+Choose **Automate** in the builder to keep a workflow running on a timer or
+when its input file changes. [Try the machine alert demo](docs/AUTOMATE.md)
+and see how to pause, inspect or recover a run on your own computer.

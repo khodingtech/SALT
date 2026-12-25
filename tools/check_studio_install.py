@@ -52,6 +52,17 @@ def check():
                     sample = builder["templates"][kind]
                     result = call("/pipeline", dict(action="test", **sample))
                     assert result["ok"] and result["steps"][0]["preview"]
+                call("/automate", dict(action="create", name="office", seconds=60,
+                                       **builder["templates"]["business"]))
+                deadline = time.monotonic()+15
+                while time.monotonic() < deadline:
+                    job = call("/automate", dict(action="view", name="office"))
+                    if job["jobs"][0]["status"] == "done":
+                        break
+                    time.sleep(.2)
+                assert "2100.50" in job["preview"] and len(job["history"]) == 1
+                call("/automate", dict(action="pause", name="office"))
+                print("::notice::Installed Studio ran a saved sales automation")
                 for name in ("hello.slt", "hello.flow.json"):
                     for attempt in range(2):
                         call("/run", dict(name=name, workers=2, batch=64))

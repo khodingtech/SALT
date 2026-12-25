@@ -67,7 +67,7 @@ contains literal step settings but excludes the separate input object.
 When reopening a saved copy, keep the current inputs or import the matching
 input file. Unsaved edits, test results and undo history disappear on reload.
 
-Runs use a new temporary folder every time. They never operate on your live
+Test runs use a new temporary folder every time. They never operate on your live
 products. A cache entry is available only to later steps of the same test.
 The machine example queues a local message and never controls a real device.
 Export a checked workflow and run it with the [Pipeline CLI](PIPELINES.md)
@@ -78,5 +78,11 @@ and requests to 512 KiB. Normal service and pipeline limits also apply.
 
 Use fictional or authorized data only. Settings, exports and inputs can
 contain private information. They are ordinary plaintext files. Review a
-workflow before testing or sharing it. The builder does not schedule
-background jobs or automatically send messages outside your computer.
+workflow before testing or sharing it. Scheduling requires enabling an
+automation. Local events stay on your computer.
+
+## Run a workflow again automatically
+
+**Run test** stays temporary. **Automate** lets you enable a separate copy
+that keeps its data. See [SALT Automate](AUTOMATE.md) for triggers, storage,
+failure handling and how to stop.

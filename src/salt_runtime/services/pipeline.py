@@ -67,7 +67,7 @@ def _validate(app, allowed, plan):
     _ref(plan["output"], known)
 
 
-def run(app, allowed, plan, inputs=None, *, dry_run=False, inspect_steps=False):
+def run(app, allowed, plan, inputs=None, *, dry_run=False, inspect_steps=False, _invoke=None):
     """Preflight all calls. Each successful step keeps its own commit boundary."""
     inputs = {} if inputs is None else inputs
     if type(inputs) is not dict or type(dry_run) is not bool:
@@ -117,7 +117,8 @@ def run(app, allowed, plan, inputs=None, *, dry_run=False, inspect_steps=False):
         target, args = _bind(app, dict(method=step["method"], params=params), allowed)
         if inspect_steps:
             start = perf_counter()
-        reply = _result(lambda: target(**args))
+        reply = _result(lambda: target(**args) if _invoke is None
+                        else _invoke(name, step["method"], target, args))
         if inspect_steps:
             trace[-1]["elapsed_ms"] = round(1000 * (perf_counter() - start), 2)
         if "error" in reply:

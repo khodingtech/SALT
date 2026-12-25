@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import threading
 
-from salt_runtime.studio import Studio, Handler, Builder
+from salt_runtime.studio import Studio, Handler, Builder, Automate
 
 SCRIPT = b"""
 (async function () {
@@ -56,6 +56,17 @@ SCRIPT = b"""
     get("dialogBody").querySelector("input").value="test-copy";
     get("dialogBody").querySelector("button").click();
     await wait(()=>get("workflow").value==="file:test-copy","save");
+    get("automate").click();
+    await wait(()=>get("jobName")?.closest("details").open, "create schedule form");
+    get("jobName").value="demo";
+    get("enableJob").click();
+    await wait(()=>get("jobStatus")?.textContent==="Completed", "scheduled workflow");
+    assert(get("jobDetail").textContent.includes("pending"), "scheduled output");
+    get("job-pause").click();
+    await wait(()=>get("jobStatus")?.textContent==="Paused","pause");
+    get("job-resume").click();
+    await wait(()=>get("jobStatus")?.textContent==="Completed","resume");
+    get("close").click();
     assert(document.body.scrollWidth <= innerWidth, "page width");
   } catch (e) { message = String(e).slice(0,150); }
   await fetch("/test-result", {method:"POST", headers:{"Authorization":"Bearer "+sessionStorage.getItem("salt")},
@@ -97,6 +108,9 @@ def check():
         server.token = secrets.token_urlsafe(32)
         server.finished = threading.Event()
         server.builder = Builder(server.model.files)
+        server.automate = Automate(folder)
+        worker = threading.Thread(target=server.automate.worker, args=(server.finished,), daemon=True)
+        worker.start()
         threading.Thread(target=server.serve_forever, daemon=True).start()
         profile = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         proc = subprocess.Popen([browser, "--headless=new", "--no-first-run", "--disable-gpu",
@@ -107,10 +121,12 @@ def check():
             assert server.finished.wait(35), "Studio browser test timed out"
             assert server.result == "passed", server.result
             assert (Path(folder)/"test-copy.pipeline.json").is_file()
-            print("::notice::Studio browser passed sales, machine, edit, drop, undo, save and results")
+            print("::notice::Studio browser passed sales, machine, edit, drop, undo, save, results, scheduling, pause and resume")
         finally:
             proc.terminate()
             proc.wait(timeout=10)
+            server.finished.set()
+            worker.join()
             server.shutdown()
             profile.cleanup()
 

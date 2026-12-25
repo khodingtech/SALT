@@ -118,17 +118,25 @@ class State:
 
     def put(self, key, value, *, expected_version=None):
         """Pass 0 for create-only or a previously read version to prevent lost updates."""
+        values = self._prepare(key, value, expected_version=expected_version)
+        with _session(self._path, write=True) as db:
+            return self._write(db, *values)
+
+    @staticmethod
+    def _prepare(key, value, *, expected_version=None):
         _name(key)
         if expected_version is not None:
             integer("expected_version", expected_version, low=0, high=MAX_SAFE)
-        encoded = _encode(value)
-        with _session(self._path, write=True) as db:
-            old = db.execute("SELECT version FROM state WHERE key=?", (key,)).fetchone()
-            version = old[0] if old else 0
-            if expected_version is not None and expected_version != version:
-                raise ConflictError("State changed. Read it again before updating.")
-            db.execute("INSERT OR REPLACE INTO state VALUES(?,?,?)", (key, encoded, version + 1))
-            return {"version": version + 1}
+        return key, _encode(value), expected_version
+
+    @staticmethod
+    def _write(db, key, encoded, expected_version):
+        old = db.execute("SELECT version FROM state WHERE key=?", (key,)).fetchone()
+        version = old[0] if old else 0
+        if expected_version is not None and expected_version != version:
+            raise ConflictError("State changed. Read it again before updating.")
+        db.execute("INSERT OR REPLACE INTO state VALUES(?,?,?)", (key, encoded, version + 1))
+        return {"version": version + 1}
 
 
 def _event(row):
