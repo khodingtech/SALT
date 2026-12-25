@@ -115,3 +115,9 @@ Run `python salt_kit.py showcase` or double-click **Start-SALT-Pipelines.cmd**
 on Windows. See a fictional shop answer a sales question and a machine gateway
 queue a fault alert. [Build your first workflow](docs/PIPELINES.md) with
 Python records, SQLite, optional Pandas, Node.js or PowerShell.
+
+## Visual workflow builder
+
+With Python 3.10+ installed on Windows, double-click **Start-Builder.cmd**.
+Change sample sales, test a device alert or build a local pipeline using
+drag and drop. [Read the walkthrough](docs/BUILDER.md).

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workflow builder · SALT Studio</title>
+<link rel="stylesheet" href="/builder.css"><script defer src="/builder.js"></script>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><path fill="#78eac9" d="M20 1 39 11 20 21 1 11Z"/><path d="m2 20 18 10 18-10M2 29l18 10 18-10" stroke="#78eac9" stroke-width="3" fill="none"/></svg>
+<strong>SALT</strong> Studio</div>
+<nav><a href="/">Execution</a><a aria-current="page" href="/builder">Workflow builder</a></nav>
+<span id="connection">Connecting</span></header>
+<div id="error" role="alert" hidden></div>
+<main id="app" hidden>
+<div class="bar">
+<select id="workflow" aria-label="Open workflow"></select>
+<button id="save">Save copy</button><button id="files">Import / export</button>
+<div class="space"></div>
+<button id="check">Check steps</button>
+<button class="primary" id="test"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2L14 8L3 14Z" fill="currentColor"/></svg>Run test</button>
+</div>
+<div id="layout">
+<aside id="library"><div class="section-title"><h2>Step library</h2><span id="count"></span></div>
+<input id="search" type="search" placeholder="Find a step…" aria-label="Find a step">
+<p>Drag to place or click to append.</p><div id="tools"></div></aside>
+<section id="canvas">
+<div class="section-title"><h2>Sequence</h2><span id="size"></span><button id="undo" disabled>Undo</button></div>
+<div id="route"><button id="start">Input data</button><div id="steps"></div><button id="end">Output</button></div>
+<div id="notice" role="status"></div>
+</section>
+<aside id="inspector">
+<div class="tabs"><button id="inputsTab">Inputs</button><button id="stepTab">Step</button><button id="resultTab">Result</button></div>
+<div id="panel"></div>
+</aside>
+</div></main>
+<dialog id="dialog">
+<div class="section-title"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close">×</button></div>
+<div id="dialogBody"></div>
+<p id="dialogError" role="alert"></p>
+</dialog>
+</body></html>

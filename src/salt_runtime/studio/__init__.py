@@ -8,10 +8,15 @@ import secrets
 import sqlite3
 from ..store import StoreError
 from .model import Studio
+from .builder import Builder
+from ..shield.validation import _object, _float, _structure
 from ..errors import InvalidWorkload
 
 ASSETS = {"/": ("index.html", "text/html"), "/studio.css": ("studio.css", "text/css"),
-          "/studio.js": ("studio.js", "text/javascript")}
+          "/studio.js": ("studio.js", "text/javascript"),
+          "/builder": ("builder.html", "text/html"),
+          "/builder.css": ("builder.css", "text/css"),
+          "/builder.js": ("builder.js", "text/javascript")}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -52,6 +57,19 @@ class Handler(BaseHTTPRequestHandler):
         model = self.server.model
         try:
             size = int(self.headers.get("Content-Length", "-1"))
+            if self.path == "/pipeline":
+                if not 0 < size <= 512 * 1024:
+                    return self.send(400, {"error": "Keep the request under 512 KiB."})
+                try:
+                    raw = self.rfile.read(size)
+                    _structure(raw)
+                    request = json.loads(raw, object_pairs_hook=_object, parse_float=_float,
+                                         parse_constant=_float)
+                    if type(request) is not dict:
+                        raise ValueError("Expected a workflow request.")
+                    return self.send(200, self.server.builder.request(request))
+                except (ValueError, TypeError) as exc:
+                    return self.send(400, {"error": str(exc)[:240]})
             if not 0 <= size <= (1600000 if self.path == "/save" else 4096):
                 raise ValueError
             data = json.loads(self.rfile.read(size))
@@ -110,6 +128,7 @@ def serve(model, port=0):
     server.host = "127.0.0.1:" + str(server.server_port)
     server.token = secrets.token_urlsafe(32)
     server.model = model
+    server.builder = Builder(model.files)
     return server
 
 
@@ -119,6 +138,7 @@ def cli():
     parser.add_argument("--db", default="studio.db")
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--open", action="store_true", help="Open the local URL in your browser")
+    parser.add_argument("--builder", action="store_true", help="Open the visual workflow builder")
     args = parser.parse_args()
     try:
         model = Studio(args.folder, args.db)
@@ -126,7 +146,7 @@ def cli():
     except (ValueError, OSError, OverflowError):
         parser.error("Check folder, database and loopback port")
     with server:
-        url = f"http://{server.host}/#{server.token}"
+        url = f"http://{server.host}/{'builder' if args.builder else ''}#{server.token}"
         print("Open " + url, flush=True)
         if args.open:
             import webbrowser

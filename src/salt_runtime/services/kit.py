@@ -63,7 +63,7 @@ def init(root):
         "adapters/README.md": "# Adapters\n\nKeep device, file and API integrations here.\n",
         "docs/README.md": "# Product notes\n\nDocument the product contract and failure handling here.\n",
         ".gitignore": "var/\n__pycache__/\n*.pyc\n.env\n.venv/\n",
-        "README.md": ("# SALT starter\n\nUse Python with the SALT services.6 wheel installed. "
+        "README.md": ("# SALT starter\n\nUse Python with the SALT services.7 wheel installed. "
                       "Run python main.py and python -m unittest discover -s tests. "
                       "Keep local databases under var/ and service permissions in salt.json. "
                       "Run salt-kit monitor salt.json to inspect both products.\n"),

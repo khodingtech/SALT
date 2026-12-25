@@ -1,0 +1,462 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const token = location.hash.slice(1) || sessionStorage.getItem("salt");
+if (token) sessionStorage.setItem("salt", token);
+history.replaceState(null, "", "/builder");
+const clone = structuredClone;
+const pretty = value => JSON.stringify(value, null, 2);
+let config, plan, inputs, selected = -1, tab = "inputs", report, currentFile, dirty = false, drag;
+const past = [];
+const groups = {
+  data: ["Data & analysis", "M4 5a8 3 0 1 0 16 0a8 3 0 1 0 -16 0M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"],
+  ai: ["AI & retrieval", "M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3ZM19 2v6M16 5h6"],
+  storage: ["State & cache", "M3 6h18v12H3zM3 12h18M7 9h2M7 15h2"],
+  events: ["Events & monitoring", "M2 12h5l4-9 3 18 3-9h5"]
+};
+function node(tag, text, cls) {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+}
+function btn(text, fn, cls) {
+  const b = node("button", text, cls);
+  b.onclick = fn;
+  return b;
+}
+function group(method) {
+  if (method === "compute.summarize") return "data";
+  return {data:"data", rag:"ai", compute:"ai", cache:"storage", state:"storage",
+          events:"events", monitor:"events"}[method.split(".")[0]];
+}
+function icon(method) {
+  const key = group(method);
+  const n = node("span", undefined, "icon "+key);
+  n.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+groups[key][1]+'"/></svg>';
+  return n;
+}
+async function api(action, params={}) {
+  const response = await fetch("/pipeline", {method:"POST",headers:{"Content-Type":"application/json",
+    Authorization:"Bearer "+token},body:JSON.stringify({action,...params})});
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || "Cannot reach Studio.");
+  return data;
+}
+function note(message, state="") {
+  $("notice").textContent = message;
+  $("notice").className = state;
+}
+function remember() {
+  past.push(clone({plan,inputs,selected}));
+  while (past.length > 15) past.shift();
+  $("undo").disabled = false;
+}
+function changed() {
+  dirty = true;
+  if (report && tab==="result") {
+    const banner=$("panel").querySelector(".banner");
+    if (banner) banner.textContent="Previous test · Run again to update.";
+  }
+  report = null;
+  note("Edited · Check the steps before testing.");
+  route();
+}
+function edit(fn) {
+  remember(); fn(); changed(); inspect();
+}
+$("undo").onclick = () => {
+  if (!past.length) return;
+  ({plan,inputs,selected} = past.pop());
+  $("undo").disabled = !past.length;
+  tab = selected < 0 ? "inputs" : "step";
+  changed(); inspect();
+};
+function openTab(name, index=selected, focus=false) {
+  tab = name;
+  selected = index;
+  route(); inspect();
+  if (focus && matchMedia("(max-width:720px)").matches) $("inspector").scrollIntoView();
+}
+function setPlan(data, id) {
+  plan = clone(data.plan); inputs = clone(data.inputs);
+  currentFile = id; report = null; dirty = false; past.length = 0;
+  $("undo").disabled = true;
+  options(); openTab("inputs",-1);
+  note("Test mode · Each run starts with empty temporary storage.");
+}
+function options() {
+  const menu = $("workflow");
+  menu.replaceChildren(new Option("Branch sales","business"),new Option("Machine alerts","machine"),
+                       new Option("Blank workflow","blank"));
+  if (currentFile === "import") menu.add(new Option("Imported workflow","import"));
+  for (const file of config.files) menu.add(new Option(file+" · saved","file:"+file));
+  menu.value = currentFile;
+}
+function replaceOK() {
+  return !dirty || confirm("Replace the current edits? Export any inputs you want to keep first.");
+}
+$("workflow").onchange = async () => {
+  const key = $("workflow").value;
+  $("workflow").value = currentFile;
+  if (!replaceOK()) return;
+  if (key.startsWith("file:")) {
+    const keep = confirm("Saved copies contain steps only. Keep the inputs currently on screen? Cancel to use empty inputs.");
+    $("app").inert = true;
+    try {
+      const data = await api("load",{name:key.slice(5)});
+      setPlan({...data,inputs:keep ? inputs : {}},key);
+    } catch (e) { note(e.message,"bad"); }
+    finally { $("app").inert = false; }
+  } else if (key === "blank") setPlan({plan:{version:1,steps:[],output:""},inputs:{}},key);
+  else if (key !== "import") setPlan(config.templates[key],key);
+};
+function dragSource(button, info) {
+  button.draggable = true;
+  button.ondragstart = e => {
+    drag = info; e.dataTransfer.setData("text/plain","SALT step");
+    e.dataTransfer.effectAllowed = info.method ? "copy" : "move";
+  };
+  button.ondragend = () => { drag = null; };
+}
+function dropTarget(n,index) {
+  n.ondragover = e => {
+    if (!drag) return;
+    e.preventDefault(); n.classList.add("over");
+    e.dataTransfer.dropEffect = drag.method ? "copy" : "move";
+  };
+  n.ondragleave = () => n.classList.remove("over");
+  n.ondrop = e => {
+    e.preventDefault(); n.classList.remove("over");
+    if (!drag) return;
+    const {method,from} = drag; drag = null;
+    if (method) add(method,index);
+    else move(from,index > from ? index-1 : index);
+  };
+}
+function add(method, index) {
+  if (plan.steps.length >= 20) return note("The limit is 20 steps.","bad");
+  let id = ({"data.import_records":"load","data.import_csv":"load","compute.summarize":"report",
+    "rag.embed":"vector","state.put":"save","monitor.snapshot":"health"})[method] || method.split(".")[1], n = 2;
+  const base = id;
+  while (plan.steps.some(s=>s.id===id)) id = base+"_"+n++;
+  edit(()=>{
+    plan.steps.splice(index,0,{id,method,params:clone(config.methods[method].params)});
+    if (!plan.output) plan.output = id;
+    tab = "step"; selected = index;
+  });
+  $("steps").querySelector(".active")?.scrollIntoView({block:"nearest"});
+}
+function move(from,to) {
+  if (from===to || to<0 || to>=plan.steps.length) return;
+  edit(()=>{
+    plan.steps.splice(to,0,...plan.steps.splice(from,1));
+    selected = to; tab = "step";
+  });
+}
+function library() {
+  const box = $("tools"), search = $("search").value.toLowerCase().trim();
+  box.replaceChildren();
+  let count = 0;
+  for (const [key,[title]] of Object.entries(groups)) {
+    const methods = Object.entries(config.methods).filter(([m,s])=>group(m)===key &&
+      (m+" "+s.title+" "+s.help).toLowerCase().includes(search));
+    if (!methods.length) continue;
+    box.append(node("h3",title));
+    for (const [m,s] of methods) {
+      const b = btn(undefined,()=>add(m,plan.steps.length),"item");
+      b.append(icon(m),node("span",s.title)); b.title = s.help;
+      dragSource(b,{method:m}); box.append(b); count++;
+    }
+  }
+  $("count").textContent = count;
+  if (!count) box.append(node("p","No matching steps. Try “sales” or “cache”."));
+}
+$("search").oninput = library;
+function route() {
+  $("size").textContent = plan.steps.length+" / 20 steps";
+  $("start").className = tab==="inputs" ? "active" : "";
+  const box = $("steps");
+  box.replaceChildren();
+  function gap(i) {
+    const g = node("div",undefined,"drop");
+    dropTarget(g,i); box.append(g);
+  }
+  plan.steps.forEach((s,i)=>{
+    gap(i);
+    const b = btn(undefined,()=>openTab("step",i,true),"card"+(selected===i && tab==="step"?" active":""));
+    const meta = node("span",undefined,"meta");
+    meta.append(node("strong",config.methods[s.method].title),node("small",s.id+" · "+s.method));
+    b.append(node("span",String(i+1).padStart(2,"0"),"idx"),icon(s.method),meta);
+    const trace = report?.steps[i];
+    if (trace) b.append(node("span",trace.status,"pill "+trace.status));
+    else if (s.when || s.require) b.append(node("span",s.when?"If":"Guard","pill"));
+    dragSource(b,{from:i}); dropTarget(b,i); box.append(b);
+  });
+  gap(plan.steps.length);
+  $("end").textContent = "Output · "+(plan.output || "Choose a step");
+  $("check").disabled = $("test").disabled = $("save").disabled = !plan.steps.length;
+}
+$("start").onclick = ()=>openTab("inputs",-1,true);
+$("end").onclick = ()=>openTab("result",selected,true);
+for (const t of ["inputs","step","result"]) $(t+"Tab").onclick = ()=>openTab(t, selected<0 && t==="step"?0:selected);
+
+function field(title,obj,key,type="text") {
+  const label = node("label",title), input = node("input");
+  input.type = type; input.value = obj[key]; input.autocomplete = "off";
+  if (type==="number") input.step = "any";
+  input.addEventListener("input",remember,{once:true});
+  input.oninput = ()=>{
+    obj[key] = type==="number" ? (input.value==="" ? null : Number(input.value)) : input.value;
+    changed();
+  };
+  label.append(input); return label;
+}
+function rawEditor(title, value, apply) {
+  const area = node("textarea"); area.value = pretty(value); area.rows = 11;
+  area.spellcheck = false; area.setAttribute("aria-label", title);
+  const warn = node("p");
+  const b = btn("Apply JSON",()=>{
+    try {
+      const data = JSON.parse(area.value);
+      if (!data || data.constructor !== Object) throw Error("Expected an object.");
+      apply(data);
+    } catch(e) { warn.textContent = e.message; }
+  },"primary");
+  showDialog(title,area,b,warn);
+}
+function inputPanel(panel) {
+  panel.append(node("h2","Test inputs"),node("p","Change the sample values, then run the workflow. Inputs stay separate from your saved steps."));
+  for (const [key,v] of Object.entries(inputs)) {
+    if (typeof v==="boolean") {
+      const label = node("label",key==="fault"?"Device fault":key);
+      const select = node("select"); select.add(new Option("Yes","true")); select.add(new Option("No","false"));
+      select.value = String(v);
+      select.onchange = ()=>edit(()=>{inputs[key]=select.value==="true";});
+      label.append(select); panel.append(label);
+    } else if (["string","number"].includes(typeof v)) {
+      panel.append(field(key==="question"?"Business question":key,inputs,key,typeof v==="number"?"number":"text"));
+    }
+  }
+  if (Array.isArray(inputs.records) && inputs.records.length<=50 &&
+      inputs.records.every(r=>r && typeof r.branch==="string" && typeof r.id==="string" &&
+      typeof r.sales==="string" && (typeof r.units==="number" || r.units===null))) {
+    panel.append(node("h3","Orders"));
+    const labels = node("div",undefined,"order");
+    for (const col of ["Branch","Sales (R)","Units",""]) labels.append(node("span",col));
+    panel.append(labels);
+    inputs.records.forEach((r,i)=>{
+      const row = node("div",undefined,"order");
+      for (const key of ["branch","sales","units"]) {
+        const input = field("",r,key,key==="units"?"number":"text").lastChild;
+        input.setAttribute("aria-label",key+" for order "+r.id);
+        row.append(input);
+      }
+      const remove = btn("×",()=>edit(()=>inputs.records.splice(i,1)));
+      remove.setAttribute("aria-label","Remove order "+r.id);
+      row.append(remove); panel.append(row);
+    });
+    if (inputs.records.length<50) panel.append(btn("+ Add order",()=>edit(()=>{
+      let n=1;
+      while (inputs.records.some(r=>r.id===String(n).padStart(3,"0"))) n++;
+      inputs.records.push({id:String(n).padStart(3,"0"),branch:"New branch",sales:"0.00",units:1});
+    })));
+    panel.append(node("h3","Try another question"));
+    for (const q of ["Total sales by branch","Average units","How many rows?"]) {
+      const row = node("div",undefined,"row");
+      row.append(btn(q,()=>edit(()=>{inputs.question=q;}))); panel.append(row);
+    }
+  }
+  panel.append(node("h3","Advanced inputs"),btn("Edit input JSON",()=>rawEditor("Edit input JSON",inputs,d=>{
+    $("dialog").close(); edit(()=>{inputs=d;});
+  })));
+}
+function stepPanel(panel) {
+  const s = plan.steps[selected];
+  if (!s) {panel.append(node("p","Choose a step in the sequence to adjust it.")); return;}
+  const spec = config.methods[s.method];
+  panel.append(node("h2",spec.title),node("p",spec.help),node("code",s.method));
+  const controls = node("div",undefined,"row");
+  const up = btn("↑ Up",()=>move(selected,selected-1)), down = btn("↓ Down",()=>move(selected,selected+1));
+  up.disabled = !selected; down.disabled = selected===plan.steps.length-1;
+  controls.append(up,down,btn("Remove",()=>edit(()=>{
+    plan.steps.splice(selected,1);
+    if (plan.output.split(".")[0]===s.id) plan.output=plan.steps.at(-1)?.id || "";
+    selected = Math.min(selected,plan.steps.length-1);
+  }),"danger"));
+  panel.append(controls);
+  const trace = report?.steps[selected];
+  if (trace) {
+    panel.append(node("h3","Last test · "+trace.status+(trace.elapsed_ms==null?"":" · "+trace.elapsed_ms+" ms")));
+    if (trace.preview) panel.append(node("pre",trace.preview+(trace.truncated?"\n… Preview shortened":"")));
+  }
+  panel.append(node("h3","Settings"));
+  for (const [key,v] of Object.entries(s.params||{})) {
+    if (typeof v==="string" || typeof v==="number") panel.append(field(key,s.params,key,typeof v==="number"?"number":"text"));
+    else if (typeof v==="boolean") {
+      const label = node("label",key), select=node("select");
+      select.add(new Option("Yes","true")); select.add(new Option("No","false")); select.value=String(v);
+      select.onchange=()=>edit(()=>{s.params[key]=select.value==="true";});
+      label.append(select); panel.append(label);
+    } else if (v?.$ref) panel.append(field(key+" · from",v,"$ref"));
+    else panel.append(node("label",key),node("pre",pretty(v)));
+  }
+  for (const key of ["when","require"]) if (s[key]) {
+    panel.append(node("h3",key==="when"?"Run only when":"Stop unless"),
+      node("code",s[key].ref+" = "+pretty(s[key].equals)));
+  }
+  panel.append(btn("Edit conditions",()=>conditions(s)));
+  panel.append(node("p","Use inputs.field or an earlier step ID and field, like answer.answer."),
+    btn("Edit step JSON",()=>rawEditor("Edit step JSON",s,d=>{
+      if (!Object.hasOwn(config.methods,d.method) || !/^[A-Za-z][A-Za-z_0-9]{0,47}$/.test(d.id||"") ||
+          typeof d.id!=="string" || d.id==="inputs" || plan.steps.some(other=>other!==s && other.id===d.id))
+        throw Error("Use a unique step ID and a supported method.");
+      $("dialog").close(); edit(()=>{plan.steps[selected]=d;});
+    })));
+}
+function conditions(step) {
+  const body=node("div"), rules=[];
+  for (const [key,title] of [["when","Run only when"],["require","Stop unless"]]) {
+    const label=node("label",title), path=node("input");
+    path.placeholder="inputs.fault"; path.value=step[key]?.ref || "";
+    label.append(path);
+    const right=node("label","Equals"), value=node("input");
+    value.value=step[key]?JSON.stringify(step[key].equals):"true";
+    right.append(value);
+    body.append(label,right);rules.push({key,path,value});
+  }
+  const apply=btn("Apply conditions",()=>{
+    try {
+      const next=clone(step);
+      for (const {key,path,value} of rules) {
+        if (path.value.trim()) next[key]={ref:path.value.trim(),equals:JSON.parse(value.value)};
+        else delete next[key];
+      }
+      $("dialog").close(); edit(()=>{plan.steps[selected]=next;});
+    } catch { $("dialogError").textContent='Use true, false, a number or text in double quotes.'; }
+  },"primary");
+  showDialog("Step conditions",node("p",'A blank field turns off a condition. Compare a value from inputs or an earlier step to true, false, a number or text in double quotes.'),body,apply);
+}
+function resultPanel(panel) {
+  panel.append(node("h2","Workflow result"));
+  if (report) {
+    const banner = node("div",undefined,"banner "+(report.ok?"success":"failure"));
+    const out = report.output;
+    const title = !report.ok ? "Stopped at "+report.failed_step :
+      (typeof out?.answer==="string" ? out.answer : typeof out?.pending==="number" ?
+         "Pending alerts · "+out.pending : "Test complete");
+    banner.append(node("strong",title),node("small",report.steps.filter(s=>s.status==="done").length+
+      " steps ran · "+report.elapsed_ms+" ms"));
+    panel.append(node("p", "Select a step to inspect its output."),banner);
+    if (!report.ok) panel.append(node("p",message(report)));
+    else panel.append(node("pre",pretty(out).slice(0,8192)),btn("Download full result",()=>download("result.json",out)));
+  } else panel.append(node("p","Run a test to see what this workflow returns."));
+  panel.append(node("h3","Return value"));
+  const pick = node("select"); pick.setAttribute("aria-label","Output step");
+  for (const s of plan.steps) pick.add(new Option(s.id+" · "+config.methods[s.method].title,s.id));
+  if (![...pick.options].some(o=>o.value===plan.output)) pick.add(new Option(plan.output||"Choose a step",plan.output));
+  pick.value=plan.output;
+  pick.onchange=()=>edit(()=>{plan.output=pick.value;});
+  panel.append(pick,field("Output path",plan,"output"),node("p","Return a whole step or a single field such as answer.values.0.value."));
+}
+function inspect() {
+  for (const t of ["inputs","step","result"]) $(t+"Tab").setAttribute("aria-pressed",String(t===tab));
+  const panel=$("panel");panel.replaceChildren();
+  ({inputs:inputPanel,step:stepPanel,result:resultPanel})[tab](panel);
+}
+function message(result) {
+  const reason = {
+    invalid_request:"Check the field names, input types and question wording.",
+    condition_failed:"A required condition was false. Inspect the previous step for rejected rows.",
+    invalid_input:"A referenced field is missing or too large. Check the inputs and step order.",
+    conflict:"An ID was reused with different data. Choose a new ID.",
+    missing_output:"Choose an output that exists in this test.",
+    response_limit:"Reduce the size of this step's result.",
+    storage_error:"Check the available space and local storage permissions."
+  };
+  return reason[result.error] || "Check the step settings.";
+}
+async function run(action) {
+  $("app").inert = true;
+  note(action==="test"?"Testing in temporary storage…":"Checking references and permissions…");
+  try {
+    const result = await api(action,{plan,inputs});
+    if (action==="test") {
+      report=result;
+      openTab("result",selected,true);
+      note(result.ok?"Test complete · Temporary data removed.":"Stopped at "+result.failed_step+" · "+message(result),result.ok?"good":"bad");
+    } else note("Step order, references and arguments checked. Run a test to check values.","good");
+  } catch(e) { note(e.message,"bad"); }
+  finally { $("app").inert = false; }
+}
+$("check").onclick = ()=>run("check");
+$("test").onclick = ()=>run("test");
+function showDialog(title,...nodes) {
+  $("dialogTitle").textContent=title;
+  $("dialogError").textContent="";
+  $("dialogBody").replaceChildren(...nodes);
+  $("dialog").showModal();
+}
+$("close").onclick=()=>$("dialog").close();
+$("save").onclick=()=>{
+  const name=node("input");name.placeholder="weekly-sales";name.maxLength=64;
+  name.setAttribute("aria-label","Workflow name");
+  const save = btn("Save copy",async()=>{
+    save.disabled=true;
+    try {
+      const result=await api("save",{name:name.value.trim(),plan});
+      config.files=result.files;currentFile="file:"+name.value.trim();options();
+      $("dialog").close();
+      note("Saved "+currentFile.slice(5)+".pipeline.json · Export inputs separately to keep them.","good");
+    } catch(e) { $("dialogError").textContent=e.message; }
+    finally { save.disabled=false; }
+  },"primary");
+  showDialog("Save workflow copy",node("p","Only the steps and their settings are saved. Existing files are kept. Use a new name each time."),name,save);
+  name.focus();
+};
+function download(name,value) {
+  const url = URL.createObjectURL(new Blob([pretty(value)+"\n"],{type:"application/json"}));
+  const link=node("a");link.href=url;link.download=name;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+$("files").onclick=()=>{
+  function importer(title, steps) {
+    const label=node("label",title), file=node("input");
+    file.type="file";file.accept=".json,application/json";
+    file.onchange=async()=>{
+      const f=file.files[0]; if (!f) return;
+      file.value="";
+      try {
+        if (f.size>262144) throw Error("Choose a JSON file under 256 KiB.");
+        const value=JSON.parse(await f.text());
+        if (!value || value.constructor!==Object) throw Error("Expected a JSON object.");
+        if (steps) {
+          await api("check",{plan:value});
+          if (!replaceOK()) return;
+          setPlan({plan:value,inputs},"import");
+          dirty=true;
+          note("Workflow imported · Review the inputs before testing.");
+        } else edit(()=>{inputs=value;tab="inputs";selected=-1;});
+        $("dialog").close();
+      } catch(e) { $("dialogError").textContent=e.message; }
+    };
+    label.append(file);return label;
+  }
+  const exportPlan = btn("Export workflow",async()=>{
+    try { await api("check",{plan}); download("main.pipeline.json",plan); }
+    catch(e) { $("dialogError").textContent=e.message; }
+  });
+  showDialog("Import / export",node("p","Workflow and input files are separate. Review settings for private data before sharing."),
+    exportPlan,btn("Export inputs",()=>download("sample.json",inputs)),importer("Open workflow JSON",true),importer("Open input JSON",false));
+};
+(async()=>{
+  try {
+    config = await api("config");
+    library();setPlan(config.templates.business,"business");
+    $("app").hidden=false;
+    $("connection").textContent="Local session";
+    $("connection").className="live";
+  } catch(e) {
+    $("connection").textContent="Offline";
+    $("error").textContent=e.message; $("error").hidden=false;
+  }
+})();

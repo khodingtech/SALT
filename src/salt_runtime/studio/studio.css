@@ -86,3 +86,7 @@ meter{width:92px}
 #evidence{margin-top:10px;font-size:14px}
 #evidence summary{color:var(--teal)}
 #passage{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+
+.builder-link{color:#80efce;font-weight:600;text-decoration:none}
+.builder-link:hover{text-decoration:underline}
+@media(max-width:650px){header .line{height:auto;min-height:72px;flex-wrap:wrap;padding:12px 0}header small{display:none}}

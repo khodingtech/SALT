@@ -1,6 +1,7 @@
 """Small, ordered service workflows for a single registered product."""
 import json
 import re
+from time import perf_counter
 
 from .connect import _bind, _result
 from ..shield.validation import _structure
@@ -66,7 +67,7 @@ def _validate(app, allowed, plan):
     _ref(plan["output"], known)
 
 
-def run(app, allowed, plan, inputs=None, *, dry_run=False):
+def run(app, allowed, plan, inputs=None, *, dry_run=False, inspect_steps=False):
     """Preflight all calls. Each successful step keeps its own commit boundary."""
     inputs = {} if inputs is None else inputs
     if type(inputs) is not dict or type(dry_run) is not bool:
@@ -114,13 +115,21 @@ def run(app, allowed, plan, inputs=None, *, dry_run=False):
         except (ValueError, TypeError, RecursionError):
             return fail("invalid_input")
         target, args = _bind(app, dict(method=step["method"], params=params), allowed)
+        if inspect_steps:
+            start = perf_counter()
         reply = _result(lambda: target(**args))
+        if inspect_steps:
+            trace[-1]["elapsed_ms"] = round(1000 * (perf_counter() - start), 2)
         if "error" in reply:
             return fail(reply["error"])
         try:
             remaining -= _size(reply["result"], remaining)
         except ValueError:
             return fail("response_limit")
+        if inspect_steps:
+            rendered = json.dumps(reply["result"], ensure_ascii=False, indent=2)
+            trace[-1]["preview"] = rendered[:4096]
+            trace[-1]["truncated"] = len(rendered) > 4096
         values[name] = reply["result"]
         trace[-1]["status"] = "done"
     try:

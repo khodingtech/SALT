@@ -16,3 +16,6 @@ demo-shop/
 
 .venv-data/
 shop-data/
+
+# Local visual workflow projects
+studio-workflows/

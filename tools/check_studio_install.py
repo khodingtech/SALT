@@ -1,5 +1,6 @@
 """Exercise installed Studio from an unrelated directory without a GUI."""
 import http.client
+import os
 import json
 from pathlib import Path
 import shutil
@@ -44,8 +45,13 @@ def check():
                         conn.close()
                 answer = call("/ask", {"question": "What is SALT?"})
                 assert answer["topic"] == "purpose" and "README.md" in answer["source"]
-                for path in ("/", "/studio.css", "/studio.js"):
+                for path in ("/", "/studio.css", "/studio.js", "/builder", "/builder.css", "/builder.js"):
                     assert len(call(path)) > 300
+                builder = call("/pipeline", {"action":"config"})
+                for kind in ("business", "machine"):
+                    sample = builder["templates"][kind]
+                    result = call("/pipeline", dict(action="test", **sample))
+                    assert result["ok"] and result["steps"][0]["preview"]
                 for name in ("hello.slt", "hello.flow.json"):
                     for attempt in range(2):
                         call("/run", dict(name=name, workers=2, batch=64))
@@ -85,3 +91,6 @@ def check():
 
 if __name__ == "__main__":
     check()
+    if os.environ.get("GITHUB_ACTIONS") == "true" and sys.platform == "win32" and sys.version_info[:2] == (3, 12):
+        subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("check_builder_browser.py"))],
+                       check=True, timeout=70)
