@@ -2,7 +2,7 @@
 
 **SALT** is an offline-first Python library from Khoding Technologies. It lets applications process data, connect to each other, search documents and run workflows that can resume after an interruption.
 
-## Studio 1.1.0
+## [Reliability preview and upgrade guide](docs/RELIABILITY.md) · Studio 1.1.0
 
 On Windows, double-click **Start-Studio.cmd** in this checkout. On Linux run `python3 salt_studio.py --folder examples --open`. See [Studio](docs/STUDIO.md) for local access, monitoring and recovery.
 

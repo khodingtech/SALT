@@ -60,8 +60,8 @@ def answer(data, dataset, question):
         schema = data._columns(db, dataset)
         column, by = _column(schema, field), _column(schema, group)
         revision = _revision(db, dataset)
-        unfinished, rejected = db.execute(
-            "SELECT sum(processed<total),sum(rejected) FROM imports WHERE dataset=?",
+        unfinished, rejected, duplicates = db.execute(
+            "SELECT sum(processed<total),sum(rejected),sum(duplicates) FROM imports WHERE dataset=?",
             (dataset,)).fetchone()
         if metric == "count" and by is None:
             rows = db.execute("SELECT count(*) FROM records WHERE dataset=?", (dataset,)).fetchone()[0]
@@ -91,9 +91,11 @@ def answer(data, dataset, question):
         pairs = ", ".join(f"{v['group']} ({v['value']})" for v in values)
         title = "Row count" if metric == "count" else f"{label.capitalize()} {column}"
         message = f"{title} by {by} - {pairs}."
+    message += f" Unique keys only. Duplicate rows skipped across imports = {duplicates or 0}."
     if unfinished or rejected:
         message += (f" Accepted rows only. Unfinished imports {unfinished or 0}, "
                     f"rejected input rows {rejected or 0}.")
     return dict(answer=message, dataset=dataset, revision=revision, rows=rows, metric=metric,
                 column=column, group_by=by, rank=rank, values=values,
-                unfinished_imports=unfinished or 0, rejected_inputs=rejected or 0)
+                unfinished_imports=unfinished or 0, rejected_inputs=rejected or 0,
+                counting="unique_keys", duplicates=duplicates or 0)

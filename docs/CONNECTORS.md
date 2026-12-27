@@ -1,4 +1,4 @@
-# SALT Connectors · services.11 preview
+# SALT Connectors · services.12 preview
 
 A connector puts data from a file, another program or a database into a
 workflow inbox. SALT saves each delivery locally, runs the workflow and
@@ -42,8 +42,11 @@ in the first row, no formulas and no merged cells. Only plain cell values
 are read. Format IDs and dates as text before entering them. Display styles,
 dates stored as numbers and currency formatting are not interpreted.
 Use one row per order and unique text IDs. Corrections to an existing key
-are rejected by the insert-only importer. Accepted rows can remain even
-when another row fails a later check. Inspect the result before relying on it.
+are rejected by the insert-only importer. Branch sales now rejects the entire
+import for an invalid price, conflicting ID or invalid unit count. Inspect the
+record and field in the failure preview, skip the failed delivery, then submit
+the corrected file with a fresh name. A later workflow error can still follow
+a successful import. See [recovery and corrections](RELIABILITY.md).
 
 For a folder drop, copy a complete file under a **new filename** into
 `studio-workflows/salt-automate/shop.inbox` in the checkout or
@@ -51,9 +54,12 @@ For a folder drop, copy a complete file under a **new filename** into
 a temporary extension first, then rename. Pick short names beginning
 with a letter or digit. The worker scans alphabetically and accepts one
 file per poll. Hidden names starting with a dot or tilde are ignored.
-A previously accepted filename is ignored forever during scans, even if
-the contents change. Studio uploads sharing the same filename use the same
-identity. Original drop files stay in place. Archive processed files
+A previously accepted filename identifies a single delivery. For a file
+with a changed size, timestamp or file identity, the worker rechecks the
+parsed inputs. Different inputs raise a warning and are never requeued
+under the same name. A restart also rechecks the folder. Always use fresh
+names since an edit preserving all metadata can evade a running scan.
+Studio uploads and folder drops use the same delivery identity. Original drop files stay in place. Archive processed files
 yourself. Scanning stops above 100 directory entries until space is freed.
 
 ## Send a local webhook from Windows

@@ -26,7 +26,7 @@ def _cell(value):
     return text
 
 
-def records(data, dataset, rows, *, schema, key, batch_size=100):
+def records(data, dataset, rows, *, schema, key, batch_size=100, atomic=False):
     """Validate shape and source size before using the existing resumable CSV path."""
     _definition(dataset, key, schema)
     header = list(schema)
@@ -43,7 +43,8 @@ def records(data, dataset, rows, *, schema, key, batch_size=100):
         size += len(buffer.read().encode())
         if size > MAX_FILE:
             raise ValueError("Converted input exceeds 2 MiB.")
-    return data.import_csv(dataset, buffer.getvalue(), schema=schema, key=key, batch_size=batch_size)
+    return data.import_csv(dataset, buffer.getvalue(), schema=schema, key=key,
+                           batch_size=batch_size, atomic=atomic)
 
 
 def _authorize(action, arg1, arg2, database, trigger):

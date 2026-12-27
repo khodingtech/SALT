@@ -17,8 +17,8 @@ NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # Only explicitly reviewed operations can be used by browser workflows.
 DEFAULTS = {
     "data.import_records": ("Load records", dict(dataset="orders", records={"$ref": "inputs.records"},
-                            key="id", schema=dict(id="text", branch="text", sales="money", units="uint"))),
-    "data.import_csv": ("Load CSV", dict(dataset="orders", text={"$ref": "inputs.csv"}, key="id",
+                            key="id", atomic=True, schema=dict(id="text", branch="text", sales="money", units="uint"))),
+    "data.import_csv": ("Load CSV", dict(dataset="orders", text={"$ref": "inputs.csv"}, key="id", atomic=True,
                          schema=dict(id="text", branch="text", sales="money", units="uint"))),
     "data.answer": ("Answer a question", dict(dataset="orders", question={"$ref": "inputs.question"})),
     "compute.summarize": ("Summarize sales", dict(dataset="orders", columns=["sales", "units"],
@@ -95,7 +95,8 @@ class Builder:
             with TemporaryDirectory(prefix="salt-test-") as tmp:
                 app = SALT(Path(tmp)/"product")
                 start = perf_counter()
-                result = run(app, DEFAULTS, plan, request.get("inputs", {}),
+                inputs = None if action in ("load", "save") else request.get("inputs", {})
+                result = run(app, DEFAULTS, plan, inputs,
                              dry_run=action != "test", inspect_steps=action == "test")
                 if action == "test":
                     result["elapsed_ms"] = round(1000 * (perf_counter() - start), 2)

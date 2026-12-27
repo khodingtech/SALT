@@ -253,7 +253,8 @@ class Engine:
                   for i, (name, kind) in enumerate(columns.items())}
         peaks.pop(os.getpid(), None)
         elapsed = perf_counter() - start
-        return dict(rows=rows, results=result, group_by=group_by, plan=plan, blocks=blocks,
+        return dict(rows=rows, results=result, counting="all_rows", group_by=group_by,
+                    plan=plan, blocks=blocks,
                     source_bytes=original.st_size, seconds=elapsed,
                     rows_per_second=round(rows / max(elapsed, .000001)),
                     parent_peak_bytes=_peak(), worker_peaks_bytes=list(peaks.values()))

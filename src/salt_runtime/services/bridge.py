@@ -21,7 +21,7 @@ def handle(folder, raw, *, project=None, product=None):
         if type(req) is dict and "pipeline" in req:
             if set(req) - {"pipeline", "inputs", "dry_run"}:
                 raise ValueError("Unknown workflow field.")
-            params = dict(plan=req["pipeline"], inputs=req.get("inputs", {}),
+            params = dict(plan=req["pipeline"], inputs=req.get("inputs"),
                           dry_run=req.get("dry_run", False))
             if project is not None:
                 return Connect.load(project).pipeline(product, **params)

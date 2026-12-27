@@ -47,8 +47,9 @@ class BuilderTests(unittest.TestCase):
         self.inputs["records"][0]["sales"] = "wrong"
         report = self.request("test")
         self.assertFalse(report["ok"])
-        self.assertEqual(report["failed_step"], "report")
-        self.assertEqual(report["error"], "condition_failed")
+        self.assertEqual(report["failed_step"], "load")
+        self.assertEqual(report["error"], "batch_rejected")
+        self.assertEqual(report["issue"], dict(record=1, field="sales", reason="invalid_money"))
         self.assertEqual(list(self.folder.iterdir()), [])
 
     def test_save_load(self):

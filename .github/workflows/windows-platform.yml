@@ -1,7 +1,9 @@
-name: SALT Monitor, Connect and retrieval on Windows
+name: SALT platform reliability on Windows
 on:
   push:
-    branches: [feature/salt-platform]
+    branches: [feature/salt-platform, main]
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -50,7 +52,7 @@ jobs:
           for test, trace in result.errors + result.failures:
               detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
               print(f"::error title={test.id()}::{detail}")
-          sys.exit(int(not result.wasSuccessful() or result.testsRun < 260 or bool(result.skipped)))
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 361 or bool(result.skipped)))
       - name: Run and resume installed Flow pipeline
         shell: python
         run: |

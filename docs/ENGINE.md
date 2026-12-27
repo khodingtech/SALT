@@ -1,4 +1,4 @@
-# SALT Engine · services.11 preview
+# SALT Engine · services.12 preview
 
 Engine reads a CSV in small pieces or converts a stream of texts into
 offline embeddings. Use Python 3.10+ on a local PC. No GPU, subscription

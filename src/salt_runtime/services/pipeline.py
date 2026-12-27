@@ -69,6 +69,7 @@ def _validate(app, allowed, plan):
 
 def run(app, allowed, plan, inputs=None, *, dry_run=False, inspect_steps=False, _invoke=None):
     """Preflight all calls. Each successful step keeps its own commit boundary."""
+    plan_only = dry_run and inputs is None
     inputs = {} if inputs is None else inputs
     if type(inputs) is not dict or type(dry_run) is not bool:
         raise ValueError("Expected an input object and a boolean dry_run.")
@@ -76,8 +77,6 @@ def run(app, allowed, plan, inputs=None, *, dry_run=False, inspect_steps=False, 
         _size(obj, MAX_BYTES)
         _structure(json.dumps(obj, allow_nan=False).encode())
     _validate(app, set(app.catalog()).intersection(allowed), plan)
-    if dry_run:
-        return dict(ok=True, dry_run=True, steps=[s["id"] for s in plan["steps"]])
     values, trace, remaining = {"inputs": inputs}, [], MAX_BYTES
 
     def lookup(path):
@@ -92,9 +91,50 @@ def run(app, allowed, plan, inputs=None, *, dry_run=False, inspect_steps=False, 
                 raise ValueError("Missing field.")
         return current
 
+    def check_input(path):
+        if path.startswith("inputs."):
+            lookup(path)
+
     def matches(test):
         value = lookup(test["ref"])
         return type(value) is type(test["equals"]) and value == test["equals"]
+
+    # A typed input predicate must not silently turn malformed data into a
+    # skipped alert. Step output predicates still resolve at execution time.
+    guarded = set()
+    for step in plan["steps"]:
+        guard = step.get("require")
+        if (guard and guard["ref"].count(".") == 1 and guard["ref"].endswith(".rejected") and
+                type(guard["equals"]) is int and guard["equals"] == 0):
+            guarded.add(guard["ref"].split(".")[0])
+        if plan_only:
+            continue
+        active = True
+        for condition in ("when", "require"):
+            test = step.get(condition)
+            if not test:
+                continue
+            if not test["ref"].startswith("inputs."):
+                active = False  # The predicate depends on an earlier result.
+                continue
+            try:
+                value = lookup(test["ref"])
+            except ValueError:
+                value = None
+            if type(test["equals"]) is bool and type(value) is not bool:
+                return dict(ok=False, error="invalid_boolean", failed_step=step["id"],
+                            issue=dict(field=test["ref"]), steps=[])
+            if type(value) is not type(test["equals"]) or value != test["equals"]:
+                active = False
+                break
+        if active and not dry_run:
+            try:
+                _visit(step.get("params", {}), check_input)
+            except ValueError:
+                return dict(ok=False, error="invalid_input", failed_step=step["id"], steps=[])
+
+    if dry_run:
+        return dict(ok=True, dry_run=True, steps=[s["id"] for s in plan["steps"]])
 
     def fail(code):
         trace[-1]["status"] = "failed"
@@ -111,6 +151,9 @@ def run(app, allowed, plan, inputs=None, *, dry_run=False, inspect_steps=False, 
             if "require" in step and not matches(step["require"]):
                 return fail("condition_failed")
             params = _visit(step.get("params", {}), lookup)
+            # Saved pre-upgrade plans already declare a zero-rejection guard.
+            if name in guarded and step["method"] in ("data.import_csv", "data.import_records"):
+                params.setdefault("atomic", True)
             _size(params, MAX_BYTES)
         except (ValueError, TypeError, RecursionError):
             return fail("invalid_input")
@@ -122,7 +165,10 @@ def run(app, allowed, plan, inputs=None, *, dry_run=False, inspect_steps=False, 
         if inspect_steps:
             trace[-1]["elapsed_ms"] = round(1000 * (perf_counter() - start), 2)
         if "error" in reply:
-            return fail(reply["error"])
+            result = fail(reply["error"])
+            if "issue" in reply:
+                result["issue"] = reply["issue"]
+            return result
         try:
             remaining -= _size(reply["result"], remaining)
         except ValueError:

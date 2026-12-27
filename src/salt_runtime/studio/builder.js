@@ -299,7 +299,7 @@ function stepPanel(panel) {
   for (const [key,v] of Object.entries(s.params||{})) {
     if (typeof v==="string" || typeof v==="number") panel.append(field(key,s.params,key,typeof v==="number"?"number":"text"));
     else if (typeof v==="boolean") {
-      const label = node("label",key), select=node("select");
+      const label = node("label",key==="atomic"?"Reject the whole import if a row fails":key), select=node("select");
       select.add(new Option("Yes","true")); select.add(new Option("No","false")); select.value=String(v);
       select.onchange=()=>edit(()=>{s.params[key]=select.value==="true";});
       label.append(select); panel.append(label);
@@ -378,6 +378,8 @@ function inspect() {
 }
 function message(result) {
   const reason = {
+    invalid_boolean:"Use true or false for the flag, without quotes. No reading was saved.",
+    batch_rejected:"No rows from this import were saved. Correct the flagged record and submit a new delivery.",
     invalid_request:"Check the field names, input types and question wording.",
     condition_failed:"A required condition was false. Inspect the previous step for rejected rows.",
     invalid_input:"A referenced field is missing or too large. Check the inputs and step order.",
@@ -386,7 +388,9 @@ function message(result) {
     response_limit:"Reduce the size of this step's result.",
     storage_error:"Check the available space and local storage permissions."
   };
-  return reason[result.error] || "Check the step settings.";
+  const issue=result.issue;
+  const detail=issue ? [issue.record && "Record "+issue.record, issue.field, issue.reason].filter(Boolean).join(" · ") : "";
+  return (reason[result.error] || "Check the step settings.")+(detail ? " "+detail : "");
 }
 async function run(action) {
   $("app").inert = true;
@@ -397,7 +401,8 @@ async function run(action) {
       report=result;
       openTab("result",selected,true);
       note(result.ok?"Test complete · Temporary data removed.":"Stopped at "+result.failed_step+" · "+message(result),result.ok?"good":"bad");
-    } else note("Step order, references and arguments checked. Run a test to check values.","good");
+    } else if (!result.ok) note(message(result),"bad");
+    else note("Step order, references and arguments checked. Run a test to check values.","good");
   } catch(e) { note(e.message,"bad"); }
   finally { $("app").inert = false; }
 }
@@ -621,7 +626,7 @@ function automations(connect) {
       if (data.preview!==null) {
         let output=data.preview;
         try {output=pretty(JSON.parse(output));} catch { /* truncated preview */ }
-        detail.append(node("h3","Latest output"),node("pre",output));
+        detail.append(node("h3",j.error?"Input to correct":"Latest output"),node("pre",output));
       }
       detail.append(node("h3","Recent attempts"));
       const list=node("div",undefined,"attempts");

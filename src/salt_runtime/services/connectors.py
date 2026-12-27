@@ -86,6 +86,8 @@ def finish(db, job, status, error=None, preview=None):
 class Connectors:
     def __init__(self, engine):
         self.engine = engine
+        # One bounded directory snapshot per active inbox, never file contents.
+        self._seen = {}
 
     def folder(self, name):
         if type(name) is not str or not KEY.fullmatch(name):
@@ -151,22 +153,43 @@ class Connectors:
                 with self.engine._db() as db:
                     known = {p.name for p in paths if db.execute(
                         "SELECT 1 FROM deliveries WHERE name=? AND key=?", (name, "file."+p.name)).fetchone()}
+                previous = self._seen.get(name, {})
+                current = {}
+                queued = False
                 for path in sorted(paths):
-                    if (path.name in known or path.name.startswith((".", "~"))
+                    if path.name not in known and queued:
+                        continue
+                    if (path.name.startswith((".", "~"))
                             or path.suffix.lower() not in SUFFIXES):
                         continue
                     try:
                         if not _child(folder, path.name).is_file():
                             raise ValueError
+                        stat = path.stat()
+                        stamp = (stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+                        cached = previous.get(path.name)
+                        if path.name in known and cached and cached[0] == stamp:
+                            current[path.name] = cached
+                            if cached[1]:
+                                warning = cached[1]
+                            continue
                         with path.open("rb") as stream:
                             raw = stream.read(LIMIT + 1)
-                        self.upload(name, path.name, raw)
-                        break
+                        # Compare canonical workflow inputs against durable receipts,
+                        # including after a restart or an earlier manual upload.
+                        receipt = self.upload(name, path.name, raw)
+                        queued = queued or receipt["created"]
+                        current[path.name] = (stamp, None)
+                    except ConflictError:
+                        warning = ("Changed file " + ascii(path.name)[:140] +
+                                   " was not imported. Use a new filename for a new delivery.")
+                        current[path.name] = (stamp, warning)
                     except InboxFull:
                         warning = "Waiting for space in this inbox."
                         break
                     except (ValueError, OSError, RecursionError):
                         warning = "Check format, size and permissions of " + ascii(path.name)[:140]
+                self._seen[name] = current
         except (OSError, ValueError):
             warning = "Check the inbox directory and permissions."
         with self.engine._db(True) as db:

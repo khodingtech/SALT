@@ -25,7 +25,8 @@ def normalize(text):
 # Used only for topic selection. Never rewrite document quotes or data values.
 ALIASES = {"huge": "large", "massive": "large", "big": "large",
            "analyze": "analyse", "sentence": "passage", "line": "passage",
-           "find": "search", "spreadsheet": "excel"}
+           "find": "search", "spreadsheet": "excel", "summarize": "summarise",
+           "watching": "watch", "watched": "watch", "make": "create"}
 
 
 def terms(text):
@@ -35,7 +36,9 @@ def terms(text):
     for word in words:
         if word in IGNORE or word in ("d", "ve", "ll"):
             continue
-        if len(word) > 4 and word.endswith("s") and not word.endswith("ss") and word != "windows":
+        if word.endswith("ches"):
+            word = word[:-2]
+        elif len(word) > 4 and word.endswith("s") and not word.endswith("ss") and word != "windows":
             word = word[:-1]
         result.add(ALIASES.get(word, word))
     return result

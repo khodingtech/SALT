@@ -42,6 +42,8 @@ def _result(call):
     except (sqlite3.Error, OSError):
         code = "storage_error"
     except ExecutionError as exc:
+        if exc.code == "batch_rejected":
+            return {"error": exc.code, "issue": exc.counts}
         code = exc.code
     return {"error": code}
 

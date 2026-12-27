@@ -42,6 +42,8 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(report["output"]["rows"], 3)
 
     def test_guard_and_prior_commits(self):
+        # Partial imports are still available by explicit choice.
+        self.plan["steps"][0]["params"]["atomic"] = False
         self.inputs["records"][0]["units"] = -1
         result = self.app.pipeline(self.plan, self.inputs)
         self.assertEqual((result["failed_step"], result["error"]), ("report", "condition_failed"))

@@ -132,7 +132,9 @@ class Automate:
         spec = _json(plan)
         if len(spec.encode()) > LIMIT:
             raise ValueError("Keep the workflow within 256 KiB.")
-        run(self._app(name), METHODS, plan, inputs, dry_run=True)
+        check = run(self._app(name), METHODS, plan, inputs, dry_run=True)
+        if not check["ok"]:
+            raise ValueError("Use true or false for " + check["issue"]["field"])
         with self._db(True) as db:
             if db.execute("SELECT 1 FROM schedules WHERE name=?", (name,)).fetchone():
                 raise ValueError("Name already in use. Choose another.")
@@ -257,6 +259,8 @@ class Automate:
             report = run(app, METHODS, json.loads(j["plan"]), json.loads(j["inputs"]),
                          _invoke=_Receipts(app, j["run"]))
             preview = _json(report["output"]) if report["ok"] else None
+            if not report["ok"] and "issue" in report:
+                preview = _json(report["issue"])
             if preview and len(preview) > 4096:
                 preview = preview[:4096] + "…"
         except (sqlite3.Error, OSError):

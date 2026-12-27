@@ -23,7 +23,7 @@ def template(kind):
             dict(id="003", branch="Acornhoek", sales="900.00", units=2)])
         steps = [
             step("load", "data.import_records", dataset="orders", key="id",
-                 records=ref("inputs.records"),
+                 records=ref("inputs.records"), atomic=True,
                  schema=dict(id="text", branch="text", sales="money", units="uint")),
             step("report", "compute.summarize", dataset="orders", columns=["sales", "units"],
                  group_by="branch", use_cache=True),

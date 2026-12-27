@@ -29,7 +29,7 @@ R1,800.00. Acornhoek leads with R2,100.50. These are fictional rand amounts.
 SALT calculates with the stored amounts and assumes no currency by itself.
 Repeat the workflow. Existing order IDs prevent duplicate rows. New orders
 need fresh IDs. Changed rows with an existing ID are rejected. Inspect
-data.issues before correcting inputs. The first successful run saves a
+the issue field on a failed atomic import. Use data.issues for partial imports. The first successful run saves a
 summary, a calculated answer and its lexical embedding in state under
 last_report. Check that key with state.get. State versions advance on each
 save, even if the underlying rows are unchanged.
@@ -139,6 +139,10 @@ letter. Use letters, digits and underscores. All step methods must be
 enabled for the selected product. Use when to skip a step on a mismatch
 and require to stop the workflow. For example, add
 `"require":{"ref":"load.rejected","equals":0}` to the step after import.
+A zero-rejection guard on a CSV or records import now implies atomic loading
+unless that step explicitly sets atomic to false. Direct Python calls retain
+the previous partial import default. See [delivery rules](RELIABILITY.md).
+When supplied, Boolean input flags used in conditions must be true or false.
 Skipped steps yield null. Dry runs check names, references, method permissions
 and argument signatures. Data-dependent field paths and values are checked
 when used. Only catalogued calls can run. No embedded code or SQL is evaluated.

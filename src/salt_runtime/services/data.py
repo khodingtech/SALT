@@ -6,6 +6,7 @@ from itertools import islice
 import json
 import re
 
+from ..errors import ExecutionError
 from ..shield.validation import integer
 from .storage import ConflictError, MAX_SAFE, _encode, _name, _session
 
@@ -138,9 +139,10 @@ class Data:
     def _db(self, write=False):
         return _session(self._path, write=write, application=APP_ID, schema=SCHEMA)
 
-    def import_records(self, dataset, records, *, schema, key, batch_size=100):
+    def import_records(self, dataset, records, *, schema, key, batch_size=100, atomic=False):
         from .sources import records as ingest
-        return ingest(self, dataset, records, schema=schema, key=key, batch_size=batch_size)
+        return ingest(self, dataset, records, schema=schema, key=key, batch_size=batch_size,
+                      atomic=atomic)
 
     def import_sqlite(self, dataset, path, query, *, schema, key, params=(), batch_size=100):
         from .sources import sqlite_source
@@ -159,8 +161,10 @@ class Data:
         from .questions import answer
         return answer(self, dataset, question)
 
-    def import_csv(self, dataset, text, *, key, schema, batch_size=100, max_batches=None):
-        """Commit rows, errors and progress together. Replay with identical input to resume."""
+    def import_csv(self, dataset, text, *, key, schema, batch_size=100, max_batches=None, atomic=False):
+        """Use resumable batches by default or one transaction for a strict delivery."""
+        if type(atomic) is not bool or (atomic and max_batches is not None):
+            raise ValueError("Atomic imports require a boolean flag and no batch limit.")
         integer("batch_size", batch_size, high=1000)
         if max_batches is not None:
             integer("max_batches", max_batches, high=MAX_RECORDS)
@@ -168,6 +172,9 @@ class Data:
         schema = schema.copy()
         header, text, total = _inspect(text, schema)
         digest = sha256(_encode([dataset, spec]).encode())
+        if atomic:
+            # A partial import checkpoint must never certify a strict delivery.
+            digest.update(b"\x00atomic-v1\x00")
         digest.update(text.encode("utf-8"))
         import_id = digest.hexdigest()
         reader = _reader(text)
@@ -190,13 +197,18 @@ class Data:
                     next(reader)
                 cursor = report["processed"]
                 inserted = duplicate = rejected = 0
-                for row in islice(reader, batch_size):
+                for row in islice(reader, total if atomic else batch_size):
                     cursor += 1
                     code, field = _insert(db, dataset, key, schema, header, row)
                     if code == "inserted":
                         inserted += 1
                     elif code == "duplicate":
                         duplicate += 1
+                    elif atomic:
+                        # Leave the connection context with an exception to roll back
+                        # the entire delivery, including import metadata and new keys.
+                        raise ExecutionError("batch_rejected", "No rows from this import were saved.",
+                                             record=cursor, field=field, reason=code)
                     else:
                         db.execute("INSERT INTO issues VALUES(?,?,?,?)",
                                    (import_id, cursor, code, field))

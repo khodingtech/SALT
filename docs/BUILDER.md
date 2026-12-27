@@ -52,7 +52,9 @@ JSON before closing the dialog. Update dependent references after renaming.
 
 **Check steps** checks the structure, allowed methods, argument names and
 reference order. Runtime values and field paths are checked during the test.
-If the sales guard fails, select Load records and look at the rejected count.
+For a rejected sales row, read the record number and field in the result.
+The default Load records step rejects the whole import if one row fails.
+Use a JSON Boolean for the fault flag. A quoted value fails before saving.
 If a step fails, later steps do not run. Step previews show up to 4,096
 characters. The result panel shows up to 8,192 characters with a separate
 download for the full return value.
