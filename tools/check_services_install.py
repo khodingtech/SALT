@@ -45,7 +45,7 @@ def main():
         run_kit("demo", "--html", "demo.html")
         assert "shop-handbook" in (Path(tmp) / "demo.html").read_text(encoding="utf-8")
         assert b"Acornhoek" in run_kit("showcase")
-        for kind in ("business", "machine"):
+        for kind in ("business", "machine", "documents"):
             run_kit("init", kind, "--template", kind)
             work = Path(tmp) / kind
             args = ("pipeline", kind+"/salt.json", "app", kind+"/pipelines/main.json",

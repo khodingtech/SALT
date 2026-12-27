@@ -87,7 +87,7 @@ function setPlan(data, id) {
 function options() {
   const menu = $("workflow");
   menu.replaceChildren(new Option("Branch sales","business"),new Option("Machine alerts","machine"),
-                       new Option("Blank workflow","blank"));
+                       new Option("Document search","documents"),new Option("Blank workflow","blank"));
   if (currentFile === "import") menu.add(new Option("Imported workflow","import"));
   for (const file of config.files) menu.add(new Option(file+" · saved","file:"+file));
   menu.value = currentFile;
@@ -227,14 +227,20 @@ function rawEditor(title, value, apply) {
 function inputPanel(panel) {
   panel.append(node("h2","Test inputs"),node("p","Change the sample values, then run the workflow. Inputs stay separate from your saved steps."));
   for (const [key,v] of Object.entries(inputs)) {
-    if (typeof v==="boolean") {
+    if (key==="passage" && typeof v==="string") {
+      const label=node("label","Document text"), area=node("textarea");
+      area.rows=6;area.value=v;
+      area.addEventListener("input",remember,{once:true});
+      area.oninput=()=>{inputs[key]=area.value;changed();};
+      label.append(area);panel.append(label);
+    } else if (typeof v==="boolean") {
       const label = node("label",key==="fault"?"Device fault":key);
       const select = node("select"); select.add(new Option("Yes","true")); select.add(new Option("No","false"));
       select.value = String(v);
       select.onchange = ()=>edit(()=>{inputs[key]=select.value==="true";});
       label.append(select); panel.append(label);
     } else if (["string","number"].includes(typeof v)) {
-      panel.append(field(key==="question"?"Business question":key,inputs,key,typeof v==="number"?"number":"text"));
+      panel.append(field(key==="question"?"Question":key,inputs,key,typeof v==="number"?"number":"text"));
     }
   }
   if (Array.isArray(inputs.records) && inputs.records.length<=50 &&
@@ -261,7 +267,7 @@ function inputPanel(panel) {
       inputs.records.push({id:String(n).padStart(3,"0"),branch:"New branch",sales:"0.00",units:1});
     })));
     panel.append(node("h3","Try another question"));
-    for (const q of ["Total sales by branch","Average units","How many rows?"]) {
+    for (const q of ["Which branch sold the most?","How much did we sell in Acornhoek?","How many orders per branch?","Total sales by branch","Average units","How many rows?"]) {
       const row = node("div",undefined,"row");
       row.append(btn(q,()=>edit(()=>{inputs.question=q;}))); panel.append(row);
     }
@@ -341,12 +347,19 @@ function resultPanel(panel) {
   if (report) {
     const banner = node("div",undefined,"banner "+(report.ok?"success":"failure"));
     const out = report.output;
-    const title = !report.ok ? "Stopped at "+report.failed_step :
+    const extract=out?.mode==="extractive" && Array.isArray(out.citations);
+    const title = extract && !out.answer ? "No supporting sentence found. Try words from the document." : !report.ok ? "Stopped at "+report.failed_step :
       (typeof out?.answer==="string" ? out.answer : typeof out?.pending==="number" ?
          "Pending alerts · "+out.pending : "Test complete");
     banner.append(node("strong",title),node("small",report.steps.filter(s=>s.status==="done").length+
       " steps ran · "+report.elapsed_ms+" ms"));
     panel.append(node("p", "Select a step to inspect its output."),banner);
+    if (extract) {
+      for (const citation of out.citations) {
+        if (!citation || typeof citation.source!=="string" || !Number.isInteger(citation.part)) continue;
+        banner.append(node("div","Source · "+citation.source+" · part "+citation.part));
+      }
+    }
     if (!report.ok) panel.append(node("p",message(report)));
     else panel.append(node("pre",pretty(out).slice(0,8192)),btn("Download full result",()=>download("result.json",out)));
   } else panel.append(node("p","Run a test to see what this workflow returns."));
@@ -629,3 +642,47 @@ function automations(connect) {
   $("dialog").addEventListener("close",()=>clearInterval(timer),{once:true});
   refresh();
 }
+
+$("guide").onclick=()=>{
+  const question=node("input"), label=node("label","What do you want to do?");
+  question.id="guideQuestion";question.maxLength=320;question.placeholder="How do I automate a sales report?";
+  label.append(question);
+  const examples=node("div",undefined,"row"), result=node("div");
+  result.setAttribute("role","status");
+  const choices={business:"Branch sales",machine:"Machine alerts",documents:"Document search"};
+  const submit=btn("Ask",async()=>{
+    const q=question.value.trim();
+    if (!q || submit.disabled) return;
+    submit.disabled=true;question.disabled=true;examples.inert=true;
+    result.replaceChildren(node("p","Reading the local guides…"));
+    try {
+      const reply=await api("ask",{question:q},"/ask");
+      result.replaceChildren(node("p",reply.answer,"guideAnswer"));
+      const key=reply.workflow;
+      if (Object.hasOwn(choices,key) && config.templates[key]) {
+        const open=btn("Open "+choices[key],()=>{
+          if (!replaceOK()) return;
+          $("dialog").close();
+          setPlan(config.templates[key],key);
+        },"primary");
+        open.id="guideOpen";
+        result.append(open,node("p","Opens sample inputs. Choose Run test when ready."));
+      }
+      if (reply.source) {
+        const evidence=node("details");
+        evidence.append(node("summary","Source · "+reply.source),node("pre",reply.excerpt));
+        result.append(evidence);
+      }
+    } catch(e) {result.replaceChildren(node("p",e.message,"danger"));}
+    finally {submit.disabled=false;question.disabled=false;examples.inert=false;}
+  },"primary");
+  submit.id="guideSubmit";
+  question.oninput=()=>result.replaceChildren();
+  question.onkeydown=e=>{if(e.key==="Enter") submit.click();};
+  for (const [caption,prompt] of [["Sales","Compare branch sales"],["Machines","Machine alerts workflow"],
+                                  ["Documents","Search my documents"],["About SALT","What is SALT?"]]) {
+    examples.append(btn(caption,()=>{question.value=prompt;submit.click();}));
+  }
+  showDialog("Ask SALT",node("p","This offline guide answers questions about SALT and suggests workflows. It cannot read your orders or files."),label,submit,examples,result);
+  question.focus();
+};

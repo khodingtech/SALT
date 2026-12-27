@@ -99,3 +99,8 @@ header{height:auto;gap:12px;flex-wrap:wrap;padding:10px 14px}.brand{font-size:17
 .inbox .danger{color:#972e1c}
 .delivery{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--edge);padding:6px 0}
 .delivery strong{color:var(--teal)}
+#guide{margin-left:auto;background:#1b414b;color:#a5f9df;border-color:#40616a}
+#guide:hover{background:#285462}
+#guide+#connection{margin-left:0}
+.guideAnswer{padding:14px;background:var(--soft);color:#075849;border-radius:9px;line-height:1.6}
+@media(max-width:880px){header{gap:12px;flex-wrap:wrap;height:auto;min-height:62px}#guide+#connection{display:none}}

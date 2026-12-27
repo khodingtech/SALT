@@ -94,6 +94,16 @@ SCRIPT = b"""
     get("webhook").click();
     await wait(()=>get("jobDetail").textContent.includes("/v1/inboxes/counter"),"webhook details");
     get("close").click();
+    get("guide").click();
+    get("guideQuestion").value="How can I search my own documents?";
+    get("guideSubmit").click();
+    await wait(()=>get("guideOpen"),"document suggestion");
+    assert(get("workflow").value==="business","no automatic change");
+    get("guideOpen").click();
+    assert(get("workflow").value==="documents","document template");
+    await runCheck();
+    assert(get("panel").textContent.includes("Fridays") &&
+           get("panel").textContent.includes("shop-handbook"),"document citation");
     assert(document.body.scrollWidth <= innerWidth, "page width");
   } catch (e) { message = String(e).slice(0,150); }
   await fetch("/test-result", {method:"POST", headers:{"Authorization":"Bearer "+sessionStorage.getItem("salt")},
@@ -148,7 +158,7 @@ def check():
             assert server.finished.wait(35), "Studio browser test timed out"
             assert server.result == "passed", server.result
             assert (Path(folder)/"test-copy.pipeline.json").is_file()
-            print("::notice::Studio browser passed sales, machine, edit, drop, undo, save, results, scheduling, pause, resume, CSV inbox and webhook details")
+            print("::notice::Studio browser passed sales, machine, edit, drop, undo, save, results, scheduling, pause, resume, CSV inbox, webhook details, guide and document citation")
         finally:
             proc.terminate()
             proc.wait(timeout=10)

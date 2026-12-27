@@ -48,6 +48,25 @@ def _check(text, maximum):
         raise ValueError("Invalid text or size limit exceeded.")
 
 
+QUESTION_WORDS = frozenset("""
+what when where which who how long do does did can could would should will
+i we you my our your please tell me about many
+""".split())
+
+
+def _forms(word):
+    # Expand only plain words. Identifiers and numbers must match literally.
+    if len(word) < 4 or not word.isalpha():
+        return (word,)
+    if word.endswith("ies") and len(word) > 4:
+        return (word, word[:-3]+"y")
+    if word.endswith("s"):
+        return (word,) if word.endswith(("ss", "us", "is")) else (word, word[:-1])
+    if word.endswith("y") and word[-2] not in "aeiou":
+        return (word, word[:-1]+"ies")
+    return (word, word+"s")
+
+
 def _chunks(text):
     """Split at paragraphs or word boundaries with a small overlap for long passages."""
     for paragraph in re.split(r"\n\s*\n", text.replace("\r\n", "\n")):
@@ -127,7 +146,17 @@ class Knowledge:
             return []
         if len(words) > 64:
             raise ValueError("Query exceeds 64 terms.")
+        return self._rank(words, collection, limit, False)
+
+    def _rank(self, words, collection, limit, expand):
         vector = _vector(words)
+        allowed = set(words)
+        if expand:
+            for word in words:
+                for alternate in _forms(word)[1:]:
+                    allowed.add(alternate)
+                    key = next(iter(_vector([alternate])))
+                    vector.setdefault(key, 0.6 / math.sqrt(len(words)))
         params = [item for pair in vector.items() for item in pair]
         marks = ",".join("(?,?)" for _ in vector)
         sql = f"""WITH q(feature,weight) AS (VALUES {marks}),
@@ -139,7 +168,7 @@ class Knowledge:
         hits = []
         with self._db() as db:
             for source, part, body, score in db.execute(sql, (*params, collection, collection, limit*4)):
-                if set(words).intersection(_words(body)):
+                if allowed.intersection(_words(body)):
                     hits.append(dict(source=source, part=part, text=body, score=round(score, 6)))
                     if len(hits) == limit:
                         break
@@ -147,25 +176,41 @@ class Knowledge:
 
     def answer(self, question, *, collection="default", limit=3):
         """Return an extractive answer with citations and machine-consumable context."""
-        hits = self.search(question, collection=collection, limit=limit)
-        terms = set(_words(question))
+        _name(collection)
+        _check(question, 1024)
+        integer("limit", limit, high=10)
+        tokens = _words(question)
+        if len(tokens) > 64:
+            raise ValueError("Query exceeds 64 terms.")
+        words = [w for w in tokens if w not in QUESTION_WORDS]
+        forms = [_forms(w) for w in dict.fromkeys(words)]
+        hits = self._rank(words, collection, 10, True) if words else []
         candidates = []
         for hit in hits:
             for sentence in re.split(r"(?<=[.!?])\s+", hit["text"]):
-                common = len(terms.intersection(_words(sentence)))
-                if common and common * 2 >= len(terms):
-                    candidates.append((common, hit, sentence))
+                terms = set(_words(sentence))
+                # One matching sentence must support all content terms. A mention
+                # of a different product, location or number cannot fill a gap.
+                if all(terms.intersection(options) for options in forms):
+                    exact = len(terms.intersection(words))
+                    candidates.append((exact, hit, sentence))
         candidates.sort(key=lambda item: (-item[0], -item[1]["score"]))
         quotes, citations = [], []
+        selected = []
         for _, hit, sentence in candidates:
             if sentence in quotes:
                 continue
+            if hit not in selected:
+                if len(selected) == limit:
+                    continue
+                selected.append(hit)
             quotes.append(sentence)
             citations.append({"source": hit["source"], "part": hit["part"]})
             if len(quotes) == 2:
                 break
         return dict(answer="\n".join(quotes) or None, citations=citations,
-                    context=hits, collection=collection, mode="extractive")
+                    context=(selected+[h for h in hits if h not in selected])[:limit],
+                    collection=collection, mode="extractive")
 
     def generate(self, question, generator, *, collection="default", limit=3):
         """Python only. The calling program owns the generator and its privacy policy."""

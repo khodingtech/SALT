@@ -43,7 +43,10 @@ def _scan(db, dataset, fields, group_by):
                 raise ValueError("Group names must fit 256 bytes.")
             groups[group] = [[0, 0, None, None] for _ in fields]
         for (name, money), stats in zip(fields, groups[group]):
-            value = int(row[name].replace(".", "")) if money else row[name]
+            # A count-only question needs no numeric column in the source.
+            value = 1 if name is None else row[name]
+            if money:
+                value = int(value.replace(".", ""))
             stats[0] += 1
             stats[1] += value
             if stats[2] is None or value < stats[2]:

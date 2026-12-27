@@ -36,7 +36,7 @@ Do not include private workloads, secrets or customer information.
 
 ## What the model learns
 
-This preview has a small, deliberately finite answer vocabulary. Each of 32
+This preview has a small, deliberately finite answer vocabulary. Each of 48
 reviewed source passages has one plain-English explanation. The retriever uses
 question examples, document words and inverse document frequency to select
 a passage. It declines weak or close matches. The selected passage ID indexes
@@ -69,7 +69,7 @@ python -B -m unittest discover -s tests -v
 python benchmark_ask.py
 ```
 
-The benchmark measures topic selection or refusal across 60 development cases.
+The benchmark measures topic selection or refusal across 70 development cases.
 These questions were used to refine retrieval. The result is not an estimate
 of accuracy on new questions. In a separate informal check, longer wording
 such as "What happens if the laptop loses power?" could go unanswered. Try
@@ -78,11 +78,11 @@ examples are covered, even if another guide mentions the feature.
 
 Reference measurement on Linux with Python 3.12, CPU only, for this preview:
 
-- 30,336 parameter slots, 20 training epochs and about 0.7 CPU seconds to train.
-- 250,756 bytes for the model, retrieval questions and source excerpts.
-- About 1.31 MiB peak Python allocations traced during the first question
+- 35,744 parameter slots, 25 training epochs and about 1.5 CPU seconds to train.
+- 301,653 bytes for the model, retrieval questions and source excerpts.
+- About 1.67 MiB peak Python allocations traced during the first question
   after imports. The interpreter, Studio and operating system use additional RAM.
-- About 0.4 ms median CPU time per warm query across this mix of answers and
+- About 0.5 ms median CPU time per warm query across this mix of answers and
   refusals. This excludes process startup, browser rendering and network time.
 
 These numbers describe the development host. Measure again on the target

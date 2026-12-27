@@ -1,4 +1,4 @@
-# SALT Automate · services.10 preview
+# SALT Automate · services.11 preview
 
 SALT can repeat a workflow while your PC is awake. It works offline with
 Python 3.10+ and SQLite. There are no extra packages, GPU requirements,

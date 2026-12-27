@@ -23,7 +23,7 @@ def normalize(text):
 
 
 def terms(text):
-    words = re.findall(r"[a-z0-9]+", text.lower())
+    words = re.findall(r"[a-z0-9]+", text.lower().replace("analyze", "analyse"))
     return {w[:-1] if w.endswith("s") and len(w) > 4 and w != "windows" else w
             for w in words if w not in IGNORE}
 
@@ -120,7 +120,10 @@ def ask(question):
     # Only allow exact reviewed generations. A digest cannot validate retrieval.
     if sha256(answer.encode()).hexdigest() != p["target"]:
         answer = p["excerpt"]
-    return dict(answer=answer, source=p["source"], excerpt=p["excerpt"], topic=p["topic"])
+    result = dict(answer=answer, source=p["source"], excerpt=p["excerpt"], topic=p["topic"])
+    if p["topic"] in ("business", "machine", "documents"):
+        result["workflow"] = p["topic"]
+    return result
 
 
 def cli():

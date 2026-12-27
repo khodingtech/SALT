@@ -46,8 +46,17 @@ def template(kind):
         ]
         steps[1]["when"] = dict(ref="inputs.fault", equals=True)
         output = "health.databases.app"
+    elif kind == "documents":
+        inputs = dict(source="shop-handbook",
+                      passage="Stock is checked on Fridays. Returns require a receipt within 14 days.",
+                      question="When is stock checked?")
+        steps = [
+            step("index", "rag.index", source=ref("inputs.source"), text=ref("inputs.passage")),
+            step("answer", "rag.answer", question=ref("inputs.question")),
+        ]
+        output = "answer"
     else:
-        raise ValueError("Choose business or machine.")
+        raise ValueError("Choose business, machine or documents.")
     return dict(version=1, steps=steps, output=output), inputs
 
 

@@ -6,6 +6,16 @@ import tracemalloc
 import salt_ask
 
 CASES = [
+    ("What is SALT Engine?", "engine"),
+    ("How can I analyse a large CSV file?", "engine"),
+    ("Can SALT connect to Excel?", "connectors"),
+    ("Which workflow should I use for machine alerts?", "machine"),
+    ("How do I automate a sales report?", "business"),
+    ("Where can I monitor my apps?", "monitor"),
+    ("What is SALT Connect?", "connect"),
+    ("Can I search my own documents?", "documents"),
+    ("How do I generate embeddings?", "embeddings"),
+    ("What can I build with SALT?", "integration"),
     ("Explain the purpose of SALT to me", "purpose"),
     ("Will this run without WiFi?", "offline"),
     ("Do I have to pay a subscription?", "cost"),

@@ -63,7 +63,7 @@ def init(root):
         "adapters/README.md": "# Adapters\n\nKeep device, file and API integrations here.\n",
         "docs/README.md": "# Product notes\n\nDocument the product contract and failure handling here.\n",
         ".gitignore": "var/\n__pycache__/\n*.pyc\n.env\n.venv/\n",
-        "README.md": ("# SALT starter\n\nUse Python with the SALT services.10 wheel installed. "
+        "README.md": ("# SALT starter\n\nUse Python with the SALT services.11 wheel installed. "
                       "Run python main.py and python -m unittest discover -s tests. "
                       "Keep local databases under var/ and service permissions in salt.json. "
                       "Run salt-kit monitor salt.json to inspect both products.\n"),
@@ -139,7 +139,7 @@ def cli():
     cmds = parser.add_subparsers(dest="operation", required=True)
     starter = cmds.add_parser("init")
     starter.add_argument("directory", type=Path)
-    starter.add_argument("--template", choices=["business", "machine", "shop"], default="shop")
+    starter.add_argument("--template", choices=["business", "machine", "documents", "shop"], default="shop")
     cmds.add_parser("showcase", help="Try both workflows with fictional data")
     pipe = cmds.add_parser("pipeline", help="Run or check an ordered service workflow")
     pipe.add_argument("project", type=Path)

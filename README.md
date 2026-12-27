@@ -1,6 +1,6 @@
 # SALT
 
-**SALT** is an offline-first Python runtime from Khoding Technologies for resumable local jobs and workflows.
+**SALT** is an offline-first Python library from Khoding Technologies. It lets applications process data, connect to each other, search documents and run workflows that can resume after an interruption.
 
 ## Studio 1.1.0
 
@@ -143,3 +143,10 @@ requested workers and automatic mode using fictional orders. The local
 report checks totals and compares throughput and process memory. Use
 [the Engine guide](docs/ENGINE.md) to analyse a larger CSV directly or
 feed texts into the offline embedding model in bounded batches.
+
+## SALT Intelligence
+
+Open **Start-Builder.cmd**, select **Ask SALT** and try “How can I search
+my own documents?” Open the suggested example and select **Run test**.
+Check the quoted passage and its source. The [Intelligence guide](docs/INTELLIGENCE.md)
+explains how to ask the separate sales and document tools about your inputs.

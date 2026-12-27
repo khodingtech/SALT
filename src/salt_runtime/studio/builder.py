@@ -62,7 +62,7 @@ class Builder:
         catalog = SALT.catalog()
         methods = {k: dict(title=t, params=p, help=catalog[k]) for k, (t, p) in DEFAULTS.items()}
         templates = {}
-        for kind in ("business", "machine"):
+        for kind in ("business", "machine", "documents"):
             plan, inputs = template(kind)
             templates[kind] = dict(plan=plan, inputs=inputs)
         return dict(methods=methods, templates=templates, files=self.files())
