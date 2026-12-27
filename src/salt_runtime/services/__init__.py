@@ -33,6 +33,12 @@ class SALT:
         return run(self, self.catalog(), plan, inputs, dry_run=dry_run)
 
     @property
+    def engine(self):
+        """Host-only streaming operations. No paths are exposed to browser workflows."""
+        from ..compute.engine import Engine
+        return Engine()
+
+    @property
     def jobs(self):
         """Original SDK client with a separate runtime database."""
         self.folder.mkdir(parents=True, exist_ok=True)

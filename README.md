@@ -135,3 +135,11 @@ Name the inbox **shop** and choose **Create inbox**. Send
 [the sample CSV](examples/connectors/sales.csv) and watch the workflow
 answer a sales question. [Connect another app](docs/CONNECTORS.md) with
 local webhooks, file drops, Python, REST, SQLite or SALT events.
+
+## SALT Engine · streaming and performance
+
+Double-click **Start-Engine.cmd** on Windows to benchmark one worker, two
+requested workers and automatic mode using fictional orders. The local
+report checks totals and compares throughput and process memory. Use
+[the Engine guide](docs/ENGINE.md) to analyse a larger CSV directly or
+feed texts into the offline embedding model in bounded batches.

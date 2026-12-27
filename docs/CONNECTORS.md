@@ -1,4 +1,4 @@
-# SALT Connectors · services.9 preview
+# SALT Connectors · services.10 preview
 
 A connector puts data from a file, another program or a database into a
 workflow inbox. SALT saves each delivery locally, runs the workflow and

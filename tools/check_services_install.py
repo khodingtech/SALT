@@ -24,6 +24,12 @@ def main():
         assert "events.pending" in call("catalog")
         assert call("ask", question="What is SALT?")["topic"] == "purpose"
         assert call("events.publish", topic="meter", event_id="test-1", payload=23.0)["created"]
+        engine = exe.with_name("salt-engine" + exe.suffix)
+        Path(tmp, "orders.csv").write_text("branch,sales,units\nAcornhoek,12.50,1\n")
+        summary = json.loads(subprocess.check_output([
+            str(engine), "summary", "orders.csv", "--workers", "2"], cwd=tmp, timeout=30))
+        assert summary["results"]["sales"][0]["total"] == "12.50"
+        print("::notice::Installed Engine CLI checked sales totals")
         data_exe = exe.with_name("salt-data" + exe.suffix)
         assert b"Repeat run processed 0" in subprocess.check_output(
             [str(data_exe), "demo"], cwd=tmp, timeout=20)
