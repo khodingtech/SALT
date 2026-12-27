@@ -39,6 +39,25 @@ class IntelligenceTests(unittest.TestCase):
                 self.assertIsNone(self.app.ask(question)["topic"])
         self.assertFalse(self.app.folder.exists())
 
+    def test_guide_paraphrases(self):
+        cases = [
+            ("Can SALT help me process massive CSV exports?", "engine"),
+            ("How can my teams connect Excel files to an inbox?", "connectors"),
+            ("I'd like to find a line in a handbook", "documents"),
+            ("I need a workflow for comparing sales across shops", "business"),
+            ("Help me with an alert when a pump has a fault", "machine"),
+            ("How can I register local products?", "connect"),
+            ("How can I see the health of my databases?", "monitor"),
+            ("Does your app work while offline?", "offline"),
+            ("How do I set up a workflow timer?", "automate"),
+            ("Will SALT make me a millionaire?", None),
+            ("Predict tomorrow's sales for me", None),
+            ("What is the weather in Polokwane?", None),
+        ]
+        for question, expected in cases:
+            with self.subTest(question=question):
+                self.assertEqual(self.app.ask(question)["topic"], expected)
+
     def test_document_starter(self):
         root = self.root / "project"
         create(root,"documents")

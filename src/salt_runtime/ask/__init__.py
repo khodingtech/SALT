@@ -22,10 +22,23 @@ def normalize(text):
     return " ".join("it" if w == "this" else w for w in words)
 
 
+# Used only for topic selection. Never rewrite document quotes or data values.
+ALIASES = {"huge": "large", "massive": "large", "big": "large",
+           "analyze": "analyse", "sentence": "passage", "line": "passage",
+           "find": "search", "spreadsheet": "excel"}
+
+
 def terms(text):
-    words = re.findall(r"[a-z0-9]+", text.lower().replace("analyze", "analyse"))
-    return {w[:-1] if w.endswith("s") and len(w) > 4 and w != "windows" else w
-            for w in words if w not in IGNORE}
+    text = re.sub(r"\blook up\b", "search", text.lower())
+    words = re.findall(r"[a-z0-9]+", text)
+    result = set()
+    for word in words:
+        if word in IGNORE or word in ("d", "ve", "ll"):
+            continue
+        if len(word) > 4 and word.endswith("s") and not word.endswith("ss") and word != "windows":
+            word = word[:-1]
+        result.add(ALIASES.get(word, word))
+    return result
 
 
 def build_index(passages):
