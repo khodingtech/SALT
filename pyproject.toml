@@ -4,18 +4,24 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "khoding-salt-runtime"
-version = "1.1.0"
+version = "2.0.0"
 description = "Local, recoverable execution of declarative SALT workloads"
 requires-python = ">=3.10"
 readme = "README.md"
 dependencies = []
 
 [project.scripts]
+salt-kit = "salt_runtime.services.kit:cli"
+salt-data = "salt_runtime.services.data_cli:cli"
 salt-runtime = "salt_runtime.core.concurrent:cli"
 salt-serial = "salt_runtime.core.serial:cli"
 salt-flow = "salt_runtime.flow:cli"
 salt-sdk = "salt_runtime.sdk.cli:cli"
 salt-studio = "salt_runtime.studio:cli"
+salt-engine = "salt_runtime.compute.engine_cli:cli"
+salt-automate = "salt_runtime.services.automate:cli"
+salt-ask = "salt_runtime.ask:cli"
+salt-services = "salt_runtime.services.bridge:cli"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -24,3 +30,4 @@ namespaces = false
 
 [tool.setuptools.package-data]
 "salt_runtime.studio" = ["*.html", "*.css", "*.js"]
+"salt_runtime.ask" = ["mini.json"]

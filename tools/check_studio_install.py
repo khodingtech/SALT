@@ -1,5 +1,6 @@
 """Exercise installed Studio from an unrelated directory without a GUI."""
 import http.client
+import os
 import json
 from pathlib import Path
 import shutil
@@ -42,8 +43,26 @@ def check():
                         return payload if data is None else json.loads(payload)
                     finally:
                         conn.close()
-                for path in ("/", "/studio.css", "/studio.js"):
+                answer = call("/ask", {"question": "What is SALT?"})
+                assert answer["topic"] == "purpose" and "README.md" in answer["source"]
+                for path in ("/", "/studio.css", "/studio.js", "/builder", "/builder.css", "/builder.js"):
                     assert len(call(path)) > 300
+                builder = call("/pipeline", {"action":"config"})
+                for kind in ("business", "machine"):
+                    sample = builder["templates"][kind]
+                    result = call("/pipeline", dict(action="test", **sample))
+                    assert result["ok"] and result["steps"][0]["preview"]
+                call("/automate", dict(action="create", name="office", seconds=60,
+                                       **builder["templates"]["business"]))
+                deadline = time.monotonic()+15
+                while time.monotonic() < deadline:
+                    job = call("/automate", dict(action="view", name="office"))
+                    if job["jobs"][0]["status"] == "done":
+                        break
+                    time.sleep(.2)
+                assert "2100.50" in job["preview"] and len(job["history"]) == 1
+                call("/automate", dict(action="pause", name="office"))
+                print("::notice::Installed Studio ran a saved sales automation")
                 for name in ("hello.slt", "hello.flow.json"):
                     for attempt in range(2):
                         call("/run", dict(name=name, workers=2, batch=64))
@@ -83,3 +102,6 @@ def check():
 
 if __name__ == "__main__":
     check()
+    if os.environ.get("GITHUB_ACTIONS") == "true" and sys.platform == "win32" and sys.version_info[:2] == (3, 12):
+        subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("check_builder_browser.py"))],
+                       check=True, timeout=70)

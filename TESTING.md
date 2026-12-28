@@ -1,8 +1,8 @@
 # SALT testing
 
-## v1.1 Studio source and installed package on PowerShell
+## v2.0 Studio source and installed package on PowerShell
 
-Use the full SDK checkout. Run the 220 source tests, build the wheel
+Use the full SDK checkout. Run the 370 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 
@@ -11,12 +11,14 @@ python -B -m unittest discover -s tests -v
 python benchmark_store.py --size 1000 --rounds 5
 python -m pip wheel . --no-index --no-deps --no-build-isolation -w dist
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==1.1.0
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps --find-links dist khoding-salt-runtime==2.0.0
 .\.venv\Scripts\python.exe -I tools/check_install.py
 .\.venv\Scripts\python.exe -I tools/check_sdk_install.py
 .\.venv\Scripts\python.exe -I tools/check_studio_install.py
+.\.venv\Scripts\python.exe -I tools/check_services_install.py --node
 ```
 
+The last integration check uses Node 18+. Omit --node for a Python-only check.
 Use a new environment for each build of the same development version.
 The installation check exercises CLI commands, worker replacement and
 resume from a temporary working directory. The older qualification counts
@@ -191,3 +193,10 @@ under a fresh name. Run it, create a backup, then restore a separate copy.
 Benchmark the same file. Verify that History lists all three trial times
 and the median after restarting Studio with the same database. The wheel
 check also exercises these HTTP routes in a temporary directory.
+
+## Two-app check
+
+Run python -B examples/handoff/validate.py for the standard Python path.
+Run python -B tools/check_handoff.py for the optional Node and Chrome or
+Edge check. Both use the same order dataset and workflow. See the
+[integration example](examples/handoff/README.md).

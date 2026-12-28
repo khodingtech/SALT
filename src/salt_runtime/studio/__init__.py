@@ -4,14 +4,22 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import secrets
+import threading
+from ..services.automate import Automate
 
 import sqlite3
 from ..store import StoreError
 from .model import Studio
+from .builder import Builder
+from .inbox import manage, webhook
+from ..shield.validation import _object, _float, _structure
 from ..errors import InvalidWorkload
 
 ASSETS = {"/": ("index.html", "text/html"), "/studio.css": ("studio.css", "text/css"),
-          "/studio.js": ("studio.js", "text/javascript")}
+          "/studio.js": ("studio.js", "text/javascript"),
+          "/builder": ("builder.html", "text/html"),
+          "/builder.css": ("builder.css", "text/css"),
+          "/builder.js": ("builder.js", "text/javascript")}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -37,12 +45,16 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path.startswith("/v1/inboxes/"):
+            return webhook(self)
         if self.headers.get("Host") != self.server.host or self.path not in ASSETS:
             return self.send(404, {})
         filename, mime = ASSETS[self.path]
         self.send(200, Path(__file__).with_name(filename).read_bytes(), mime)
 
     def do_POST(self):
+        if self.path.startswith("/v1/inboxes/"):
+            return webhook(self)
         if (self.headers.get("Host") != self.server.host or
                 self.headers.get("Origin") != "http://" + self.server.host or
                 self.headers.get("Content-Type") != "application/json" or
@@ -52,11 +64,33 @@ class Handler(BaseHTTPRequestHandler):
         model = self.server.model
         try:
             size = int(self.headers.get("Content-Length", "-1"))
+            if self.path in ("/pipeline", "/automate"):
+                if not 0 < size <= 512 * 1024:
+                    return self.send(400, {"error": "Keep the request under 512 KiB."})
+                try:
+                    raw = self.rfile.read(size)
+                    _structure(raw)
+                    request = json.loads(raw, object_pairs_hook=_object, parse_float=_float,
+                                         parse_constant=_float)
+                    if type(request) is not dict:
+                        raise ValueError("Expected a workflow request.")
+                    if self.path == "/automate":
+                        return self.send(200, manage(self.server, request))
+                    return self.send(200, self.server.builder.request(request))
+                except (ValueError, TypeError) as exc:
+                    return self.send(400, {"error": str(exc)[:240]})
             if not 0 <= size <= (1600000 if self.path == "/save" else 4096):
                 raise ValueError
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
                 raise ValueError
+            if self.path == "/ask":
+                from ..ask import ask
+                try:
+                    reply = ask(data["question"])
+                except (KeyError, ValueError):
+                    return self.send(400, {"error": "Enter one question of 1 to 320 characters."})
+                return self.send(200, reply)
             if self.path == "/view":
                 return self.send(200, model.view(data.get("offset", 0)))
             if self.path == "/edit":
@@ -103,6 +137,8 @@ def serve(model, port=0):
     server.host = "127.0.0.1:" + str(server.server_port)
     server.token = secrets.token_urlsafe(32)
     server.model = model
+    server.builder = Builder(model.files)
+    server.automate = Automate(model.files.folder)
     return server
 
 
@@ -112,6 +148,7 @@ def cli():
     parser.add_argument("--db", default="studio.db")
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--open", action="store_true", help="Open the local URL in your browser")
+    parser.add_argument("--builder", action="store_true", help="Open the visual workflow builder")
     args = parser.parse_args()
     try:
         model = Studio(args.folder, args.db)
@@ -119,14 +156,20 @@ def cli():
     except (ValueError, OSError, OverflowError):
         parser.error("Check folder, database and loopback port")
     with server:
-        url = f"http://{server.host}/#{server.token}"
+        url = f"http://{server.host}/{'builder' if args.builder else ''}#{server.token}"
         print("Open " + url, flush=True)
         if args.open:
             import webbrowser
             webbrowser.open(url)
+        stop = threading.Event()
+        worker = threading.Thread(target=server.automate.worker, args=(stop,), name="SALT Automate")
+        worker.start()
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             model.cancel()
             if model.thread:
                 model.thread.join()
+        finally:
+            stop.set()
+            worker.join()

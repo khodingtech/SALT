@@ -1,0 +1,12 @@
+day,id,branch,sales
+1,A101,Acornhoek,1200.50
+1,P101,Polokwane,1800.00
+1,A102,Acornhoek,900.00
+2,P102,Polokwane,750.00
+2,A103,Acornhoek,500.00
+3,A104,Acornhoek,1000.00
+3,P103,Polokwane,200.00
+4,P104,Polokwane,825.50
+4,A105,Acornhoek,124.50
+5,P105,Polokwane,475.00
+5,A106,Acornhoek,650.00

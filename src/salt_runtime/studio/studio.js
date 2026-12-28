@@ -366,3 +366,37 @@ function charts(rows) {
     target.append(chart);
   }
 }
+
+const askForm = el("ask");
+el("prompts").addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button || el("sendQuestion").disabled) return;
+  el("question").value = button.textContent;
+  askForm.requestSubmit();
+});
+askForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const question = el("question").value.trim();
+  if (el("sendQuestion").disabled) return;
+  el("evidence").hidden = true;
+  el("evidence").open = false;
+  if (!question) {
+    put("answer", "Enter a question about SALT.");
+    return;
+  }
+  el("sendQuestion").disabled = true;
+  put("answer", "Checking local guides…");
+  try {
+    const result = await api("/ask", {question});
+    put("answer", result.answer);
+    if (result.source) {
+      put("citation", "Source · " + result.source);
+      put("passage", result.excerpt);
+      el("evidence").hidden = false;
+    }
+  } catch (error) {
+    put("answer", error.message);
+  } finally {
+    el("sendQuestion").disabled = false;
+  }
+});

@@ -1,0 +1,12 @@
+param([string]$Python)
+$ErrorActionPreference = "Stop"
+Import-Module (Join-Path $PSScriptRoot "../integrations/powershell/Salt.psm1")
+$request = @{
+    pipeline = (Get-Content -Raw -Encoding UTF8 business/pipelines/main.json | ConvertFrom-Json)
+    inputs = (Get-Content -Raw -Encoding UTF8 business/inputs/sample.json | ConvertFrom-Json)
+}
+$result = Invoke-Salt -Project business/salt.json -Product app -Python $Python -Request $request
+if (-not $result.ok -or $result.output.values[0].value -ne "2100.50") {
+    throw "Incorrect report from PowerShell"
+}
+Write-Output "PowerShell workflow verified"

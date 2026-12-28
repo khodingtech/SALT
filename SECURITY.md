@@ -5,7 +5,7 @@ SQLite state separate from public uploads. Treat the database, the Python
 installation, benchmark runner paths and CLI flags as trusted. A person able
 to modify the database can change results. SHA-256 job identity is not authentication.
 
-Only uppercase and sha256 are supported. Workloads cannot load plugins, set
+The core task runner supports only uppercase and sha256. Workloads cannot load plugins, set
 their own safety limits or run commands. Validation checks the file byte count,
 JSON shape, duplicate keys, finite numbers, input and expected output bytes.
 The CLI prints successful results, which may contain confidential data.
@@ -38,3 +38,11 @@ history metadata, snapshots and editor files with the same local permissions
 as the database. The editor creates validated copies in the trusted workload
 folder. The restore endpoint accepts only managed snapshots and creates a
 fresh database. Benchmark temporary files can contain workload data.
+
+## Local services in 2.0
+
+Keep Studio on loopback. Use trusted applications and private folders for
+workflows, connector inboxes and local indexes. Anyone who can write to an
+inbox can supply data to its active workflow. Pause automation before copying
+or restoring state. Treat exports, receipts, logs and database copies as
+sensitive plaintext. Review all samples before using real customer data.

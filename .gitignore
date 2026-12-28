@@ -8,3 +8,15 @@ build/
 dist/
 *.egg-info/
 .venv/
+
+# Local examples and isolated service checks
+demo-data/
+demo-shop/
+.venv-services/
+
+.venv-data/
+shop-data/
+
+# Local visual workflow projects
+studio-workflows/
+salt-automate/

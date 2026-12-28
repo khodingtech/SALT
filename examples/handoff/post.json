@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "steps": [
+    {"id":"post", "method":"data.import_records", "params":{
+      "dataset":"orders", "key":"id", "atomic":true,
+      "schema":{"id":"text","branch":"text","sales":"money"},
+      "records":{"$ref":"inputs.records"}
+    }},
+    {"id":"send", "method":"events.publish", "params":{
+      "topic":{"$ref":"inputs.topic"}, "event_id":{"$ref":"inputs.delivery"},
+      "payload":{"delivery":{"$ref":"inputs.delivery"},
+                 "records":{"$ref":"inputs.records"}}
+    }}
+  ],
+  "output":"send"
+}

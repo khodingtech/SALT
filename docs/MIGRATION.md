@@ -1,4 +1,9 @@
-# v0.5.4 to v0.5.5 and rollback
+# SALT migration
+
+For the current release follow the [stopped-copy upgrade and rollback guide](RELIABILITY.md).
+The historical procedures below apply to the older runtime releases only.
+
+## v0.5.4 to v0.5.5 and rollback
 
 No migration SQL or new database columns. Keep the existing normalized job
 identity and entry point. Stop all writers, including orphaned subprocesses,
