@@ -41,6 +41,9 @@ jobs:
           subprocess.run([python, "-I", "tools/check_sdk_install.py"], check=True)
           subprocess.run([python, "-I", "tools/check_studio_install.py"], check=True, timeout=300)
           subprocess.run([python, "-I", "tools/check_services_install.py", "--node"], check=True, timeout=120)
+      - name: Cross-language handoff and offline report
+        if: matrix.python == '3.12'
+        run: python -B tools/check_handoff.py
       - name: Regression tests
         shell: python
         run: |
@@ -52,7 +55,7 @@ jobs:
           for test, trace in result.errors + result.failures:
               detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
               print(f"::error title={test.id()}::{detail}")
-          sys.exit(int(not result.wasSuccessful() or result.testsRun < 361 or bool(result.skipped)))
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 364 or bool(result.skipped)))
       - name: Run and resume installed Flow pipeline
         shell: python
         run: |

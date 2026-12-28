@@ -150,3 +150,9 @@ Open **Start-Builder.cmd**, select **Ask SALT** and try “How can I search
 my own documents?” Open the suggested example and select **Run test**.
 Check the quoted passage and its source. The [Intelligence guide](docs/INTELLIGENCE.md)
 explains how to ask the separate sales and document tools about your inputs.
+
+## Verify two local apps
+
+Open **Validate-Integration.cmd** on Windows. Watch a shop and an accounts
+app reconcile 11 fictional orders over five days, including a restart and
+a delayed retry. [See the example and optional Node client](examples/handoff/README.md).

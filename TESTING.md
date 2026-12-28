@@ -2,7 +2,7 @@
 
 ## v1.1 Studio source and installed package on PowerShell
 
-Use the full SDK checkout. Run the 361 source tests, build the wheel
+Use the full SDK checkout. Run the 364 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 
@@ -193,3 +193,10 @@ under a fresh name. Run it, create a backup, then restore a separate copy.
 Benchmark the same file. Verify that History lists all three trial times
 and the median after restarting Studio with the same database. The wheel
 check also exercises these HTTP routes in a temporary directory.
+
+## Two-app check
+
+Run python -B examples/handoff/validate.py for the standard Python path.
+Run python -B tools/check_handoff.py for the optional Node and Chrome or
+Edge check. Both use the same order dataset and workflow. See the
+[integration example](examples/handoff/README.md).
