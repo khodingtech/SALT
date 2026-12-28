@@ -5,7 +5,7 @@ systems that collect data from equipment. The host product owns its user
 interface and business rules. SALT can save the product's state, hold events
 until a consumer is ready and resume supported work after interruptions.
 
-**Preview 1.1.0+services.12** builds on the Ask SALT experiment. It runs on
+**SALT 2.0.0** builds on the Ask SALT experiment. It runs on
 a single trusted computer with Python 3.10+ and SQLite. It needs no cloud
 account, GPU, running Studio window or third-party Python runtime packages.
 Node.js is optional for the JavaScript example. Studio remains the local
@@ -57,12 +57,12 @@ vendor's documented data format and supplies a stable ID for each measurement.
 
 ## Add SALT to a Python product
 
-Use the preview wheel from a trusted build. Run the following inside the
-directory holding the wheel. The virtual environment keeps the preview separate.
+Use the wheel from a trusted build. Run the following inside the
+directory holding the wheel. The virtual environment keeps the installation separate.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.12-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-2.0.0-py3-none-any.whl
 ```
 
 Or build a wheel from this branch with setuptools 64+ and wheel available.
@@ -140,7 +140,7 @@ no HTTP endpoint, browser sandbox integration, credentials or remote access.
   to 64 KiB encoded, 16 nested levels and a structural budget. Keep numbers
   finite and within the safe integer range. Prefer strings for large IDs.
   A bridge request is at most 256 KiB. Read up to 50 pending events at a time.
-- Keep machine integration read-only. This preview excludes hardware drivers,
+- Keep machine integration read-only. This release excludes hardware drivers,
   safety controls, real-time guarantees, external delivery, automatic sync,
   multi-user hosting and general-purpose AI. The assistant reads bundled
   SALT guides only. The two job operations are uppercase and sha256.
@@ -170,13 +170,13 @@ python -B -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe -I tools/check_services_install.py --node
 ```
 
-### Data preview update
+### Data update
 
 [The CSV importer](DATA.md) adds a third, independent local file, data.db.
 It handles typed, insert-only datasets and resumable imports. The CSV example
 uses shop stock. It can also import other data with a stable text identifier.
 
-## Monitor and Connect preview
+## Monitor and Connect
 
 See [the platform guide](PLATFORM.md) for named products, batch requests,
 one-way event relay, monitoring, data analysis and the new knowledge.db file.

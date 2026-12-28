@@ -1,4 +1,4 @@
-# SALT Automate · services.12 preview
+# SALT Automate · 2.0.0
 
 SALT can repeat a workflow while your PC is awake. It works offline with
 Python 3.10+ and SQLite. There are no extra packages, GPU requirements,
@@ -14,9 +14,8 @@ service subscriptions or automatic Windows startup tasks.
    changes** and select **Enable automation**. Wait for **Completed**.
    This first real run saves a reading and a pending local event. No
    email or text message is sent.
-4. In the kit, open `workflows/salt-automate/pump.inputs.json` in a text
-   editor. In the checkout, start in `studio-workflows` instead of
-   `workflows`. Change `reading-001` to `reading-002`, change 78 to 82
+4. Open `studio-workflows/salt-automate/pump.inputs.json` in a text
+   editor. Change `reading-001` to `reading-002`, change 78 to 82
    and save. The next run should show two pending alerts.
 5. Select **Pause**. Change the ID again and set `fault` to `false`.
    Save. The history should stay the same until you select **Resume**.

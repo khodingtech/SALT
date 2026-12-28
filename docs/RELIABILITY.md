@@ -1,4 +1,4 @@
-# SALT reliability preview · 1.1.0+services.12
+# SALT reliability · 2.0.0
 
 ## Start with fictional data
 
@@ -62,7 +62,7 @@ just to bypass an ID conflict. No past entries are removed by this update.
 ## Upgrade and rollback
 
 Pause schedules, clear pending deliveries and stop all writers. Copy the
-complete workflows folder, or studio-workflows in a checkout, including
+complete studio-workflows folder (workflows in older kits), including
 salt-automate and the .inbox folders. Also copy any separate app data folders.
 The Studio runtime backup alone excludes scheduled jobs. Keep the previous
 code and original workspace together. Treat data and reports as private.

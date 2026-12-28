@@ -1,4 +1,4 @@
-# SALT Data preview
+# SALT Data
 
 A small shop receives a CSV of stock from a supplier. SALT checks the fields,
 stores new products locally, flags mistakes and remembers which batches were
@@ -21,11 +21,11 @@ Record 3 has a negative quantity. Record 6 changes the quantity for an existing
 stock code. A repeat processes zero new records. The temporary database is
 removed when this demonstration exits.
 
-With the preview wheel in your current folder, use a fresh virtual environment.
+With the wheel in your current folder, use a fresh virtual environment.
 
 ```powershell
 python -m venv .venv-data
-.\.venv-data\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.2-py3-none-any.whl
+.\.venv-data\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-2.0.0-py3-none-any.whl
 .\.venv-data\Scripts\salt-data.exe demo
 ```
 

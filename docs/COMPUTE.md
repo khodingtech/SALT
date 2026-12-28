@@ -4,7 +4,7 @@ Imagine a shop dashboard showing stock, sales and returns. A single request
 can calculate all three columns while reading each record once. If the next
 request arrives before more stock is imported, SALT can return a saved copy.
 
-This is an offline preview for trusted local products. It uses Python 3.10+
+This is an offline library for trusted local products. It uses Python 3.10+
 and SQLite. No worker pool, GPU, additional packages or cloud account are
 required. [Install SALT or create a starter](PLATFORM.md).
 
@@ -17,7 +17,7 @@ Run `python benchmark_compute.py` for the speed comparison.
 
 ## Add it to a Python app
 
-With the services.12 wheel installed, run this in a fresh test folder.
+With the 2.0.0 wheel installed, run this in a fresh test folder.
 
 ```python
 from salt_runtime import SALT

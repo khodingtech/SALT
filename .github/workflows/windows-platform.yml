@@ -55,7 +55,7 @@ jobs:
           for test, trace in result.errors + result.failures:
               detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
               print(f"::error title={test.id()}::{detail}")
-          sys.exit(int(not result.wasSuccessful() or result.testsRun < 364 or bool(result.skipped)))
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 370 or bool(result.skipped)))
       - name: Run and resume installed Flow pipeline
         shell: python
         run: |
@@ -67,3 +67,40 @@ jobs:
               assert sum(s["newly_processed"] for s in result["steps"].values()) == expected
               assert len(result["outputs"]["digest"]) == 3
           print("::notice::Installed Flow completed six items and reused all six checkpoints")
+      - name: Build and test extracted Windows kit
+        if: matrix.python == '3.12'
+        run: python -B tools/package_release.py
+
+  publish:
+    needs: qualify
+    if: >-
+      github.repository == 'khodingtech/SALT' && github.event.repository.private == false &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.event.before == 'c2893985e207e362511540c6a843a943868e503c' &&
+      github.event.head_commit.message == 'Release SALT v2.0.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Build and verify both downloads
+        run: |
+          python -m pip wheel . --no-deps --wheel-dir dist
+          python -B tools/package_release.py
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Publish the qualified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v2.0.0" --jq length)" = 0
+          gh release create v2.0.0 dist/*.whl dist/SALT-2.0.0-Windows.zip dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SALT v2.0.0" \
+            --notes-file docs/RELEASE-2.0.0.md --latest

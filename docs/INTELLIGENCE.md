@@ -1,4 +1,4 @@
-# SALT Intelligence · 1.1.0+services.12 preview
+# SALT Intelligence · 2.0.0
 
 ## Which tool fits the job?
 

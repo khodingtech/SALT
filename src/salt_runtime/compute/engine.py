@@ -3,7 +3,7 @@ from collections import deque
 from contextlib import closing
 from concurrent.futures import ProcessPoolExecutor
 import csv
-from io import StringIO
+from io import BytesIO
 import multiprocessing
 import os
 from pathlib import Path
@@ -12,7 +12,7 @@ import sys
 from time import perf_counter
 
 from ..services.compute import _format
-from ..services.data import _value
+from ..services.data import _number
 from ..services.rag import Knowledge, _check
 from ..shield.validation import integer
 
@@ -133,16 +133,25 @@ def _blocks(stream, spec, size, end):
         first += raw.count(b"\n")
 
 
+def _lines(raw):
+    # Decode one physical line at a time. Keep the byte limit independent
+    # of Unicode character width and exclude the optional newline.
+    for line in BytesIO(raw):
+        if len(line) > MAX_LINE and len(line.removesuffix(b"\n")) > MAX_LINE:
+            raise ValueError("CSV row exceeds 64 KiB.")
+        yield line.decode("utf-8")
+
+
 def _partial(task):
     raw, first, (width, fields, grouping) = task
     groups = {}
     if b"\r" in raw:
         raw = raw.replace(b"\r\n", b"\n")
-    if b"\0" in raw or b"\r" in raw or max(map(len, raw.split(b"\n"))) > MAX_LINE:
+    if b"\0" in raw or b"\r" in raw:
         raise ValueError(f"Invalid or oversized CSV row in block starting at line {first}.")
     rows = 0
     try:
-        reader = csv.reader(StringIO(raw.decode("utf-8"), newline=""), strict=True)
+        reader = csv.reader(_lines(raw), strict=True)
         for row in reader:
             rows += 1
             if reader.line_num != rows or len(row) != width:
@@ -154,9 +163,7 @@ def _partial(task):
                     raise ValueError("Use up to 200 nonempty group names of at most 256 bytes.")
                 groups[group] = [[0, 0, None, None] for _ in fields]
             for (index, kind), stats in zip(fields, groups[group]):
-                value = _value(row[index], kind)
-                if kind == "money":
-                    value = int(value.replace(".", ""))
+                value = _number(row[index].strip(), kind)
                 stats[0] += 1
                 stats[1] += value
                 if stats[2] is None or value < stats[2]:

@@ -1,4 +1,4 @@
-# Ask SALT preview
+# Ask SALT
 
 Ask SALT is a small offline guide to this checkout. It retrieves a SALT passage,
 then a CPU-only neural model explains it. This is retrieval-augmented generation (RAG).
@@ -36,7 +36,7 @@ Do not include private workloads, secrets or customer information.
 
 ## What the model learns
 
-This preview has a small, deliberately finite answer vocabulary. Each of 48
+This release has a small, deliberately finite answer vocabulary. Each of 48
 reviewed source passages has one plain-English explanation. The retriever uses
 question examples, document words and inverse document frequency to select
 a passage. It declines weak or close matches. The selected passage ID indexes
@@ -76,14 +76,4 @@ such as "What happens if the laptop loses power?" could go unanswered. Try
 "How do I resume after a power cut?" instead. Only topics with reviewed
 examples are covered, even if another guide mentions the feature.
 
-Reference measurement on Linux with Python 3.12, CPU only, for this preview:
-
-- 35,744 parameter slots, 25 training epochs and about 1.5 CPU seconds to train.
-- 301,653 bytes for the model, retrieval questions and source excerpts.
-- About 1.67 MiB peak Python allocations traced during the first question
-  after imports. The interpreter, Studio and operating system use additional RAM.
-- About 0.5 ms median CPU time per warm query across this mix of answers and
-  refusals. This excludes process startup, browser rendering and network time.
-
-These numbers describe the development host. Measure again on the target
-laptop. This branch is an experiment based on 1.1.0, with no new release tag.
+Run the benchmark on your own computer to measure model size, memory and query time.

@@ -55,6 +55,6 @@ disk failure. The demo deletes its temporary workspace on completion. Keep live
 business data outside it. See docs/RELIABILITY.md for the existing workspace
 backup and upgrade procedure.
 
-The app logic uses the existing 1.1.0+services.12 runtime. This check adds no
+The app logic uses the existing 2.0.0 runtime. This check adds no
 runtime dependency, network service or subscription. The two-app comparison
 is a controlled example. A real shop pilot and laptop measurements remain open.

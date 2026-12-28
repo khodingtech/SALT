@@ -1,4 +1,4 @@
-# SALT Studio 1.1.0
+# SALT Studio 2.0.0
 
 Studio runs on the same computer as your browser. Use Python 3.10 or later
 with SQLite. No web framework, external fonts or network connection is required.
@@ -13,7 +13,7 @@ For a custom folder run the following from PowerShell in the checkout.
 python salt_studio.py --folder examples --db studio.db --open
 ```
 
-After [installing the preview wheel](../TESTING.md), the equivalent command is
+After [installing the wheel](../TESTING.md), the equivalent command is
 
 ```powershell
 .\.venv\Scripts\salt-studio.exe --folder examples --db studio.db --open

@@ -1,4 +1,4 @@
-# SALT Connectors · services.12 preview
+# SALT Connectors · 2.0.0
 
 A connector puts data from a file, another program or a database into a
 workflow inbox. SALT saves each delivery locally, runs the workflow and
@@ -12,8 +12,7 @@ are required. Use Python 3.10+ on an awake computer.
    in the extracted kit. Choose **Branch sales** and then **Connectors**.
 2. Enter **shop**. Leave **Connector inbox** selected. Click **Create inbox**.
    It waits for data. Each inbox saves its own workflow and private data.
-3. Use **Choose file** to send `examples/connectors/sales.csv`. In the
-   portable kit you can use `examples/connectors/sales.xlsx` instead.
+3. Use **Choose file** to send `examples/connectors/sales.csv`.
    The latest output should show Acornhoek at R2,100.50 across two orders.
 4. Send `examples/connectors/more-sales.csv`. It adds one new sale.
    Polokwane should now lead with R2,700.00. Resending this file keeps
@@ -49,8 +48,7 @@ the corrected file with a fresh name. A later workflow error can still follow
 a successful import. See [recovery and corrections](RELIABILITY.md).
 
 For a folder drop, copy a complete file under a **new filename** into
-`studio-workflows/salt-automate/shop.inbox` in the checkout or
-`workflows/salt-automate/shop.inbox` in the portable kit. Write under
+`studio-workflows/salt-automate/shop.inbox` in either folder. Write under
 a temporary extension first, then rename. Pick short names beginning
 with a letter or digit. The worker scans alphabetically and accepts one
 file per poll. Hidden names starting with a dot or tilde are ignored.
@@ -98,7 +96,7 @@ It cannot administer Studio. Do not expose the port to the internet.
 ## Integrate from Python
 
 With the wheel installed and both inboxes created, run from the checkout
-root. Change the workspace path for the portable kit. The Studio worker
+root. The Studio worker
 processes queued work. A standalone Python program can instead call
 `engine.tick()` to poll once or launch the Automate worker.
 

@@ -63,7 +63,7 @@ EXAMPLES = [
      "History shows the last 100 attempts. Summaries are kept beside the database in a .studio.json file.",
      "where is history|how many runs are saved|find previous runs|history location|run summaries"),
     ("version", "docs/INTELLIGENCE.md", 1, 1,
-     "This SALT library preview is version 1.1.0+services.12.",
+     "SALT is version 2.0.0.",
      "what version is salt|latest salt version|current version|studio release|version number"),
     ("create", "docs/STUDIO.md", 51, 57,
      "Choose + New in Studio or Edit copy on an existing job. Save under a new name ending in .slt or .flow.json.",

@@ -2,14 +2,14 @@
 
 The founder reviews each milestone before publication or advancement.
 The runtime, Store, Flow and Python SDK shipped in 1.0.0. Studio shipped in 1.1.0.
-The services.12 branch is a preview of local integrations, workflows, compute,
-data and retrieval. The table below records the original milestone proposals.
+SALT 2.0.0 includes local integrations, workflows, compute, data and retrieval.
+The table below records the original milestone proposals.
 
 ## Current priorities
 
 1. Run the [reliability checks](docs/RELIABILITY.md) on a Windows 11 laptop.
-2. Reconcile existing orders, demonstrate recovery and qualify the proposed merge.
-3. Measure one shop handoff and reuse it in a second product before planning 2.0.
+2. Verify existing orders and recovery on a stopped copy before upgrading.
+3. Measure the same workflow in a second product before adding more services.
    Sync and Mesh remain proposals. No cloud account is required.
 
 ## Original milestones

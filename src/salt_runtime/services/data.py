@@ -4,7 +4,6 @@ from hashlib import sha256
 from io import StringIO
 from itertools import islice
 import json
-import re
 
 from ..errors import ExecutionError
 from ..shield.validation import integer
@@ -81,13 +80,27 @@ def _value(value, kind):
         raise ValueError("required")
     if kind == "text":
         return value
+    number = _number(value, kind)
     if kind == "money":
-        # Preserve exact nonnegative decimal values across Python and JavaScript.
-        if not re.fullmatch(r"[0-9]{1,15}(?:\.[0-9]{1,2})?", value):
+        return f"{number // 100}.{number % 100:02d}"
+    return number
+
+
+def _number(value, kind):
+    """Parse a stripped cell directly into integer units or nonnegative cents."""
+    if not value:
+        raise ValueError("required")
+    if kind == "money":
+        whole, dot, fraction = value.partition(".")
+        if not (1 <= len(whole) <= 15 and whole.isascii() and whole.isdigit()):
             raise ValueError("invalid_money")
-        whole, _, fraction = value.partition(".")
-        return str(int(whole)) + "." + fraction.ljust(2, "0")
-    if not re.fullmatch(r"-?[0-9]{1,16}", value):
+        if not dot:
+            return int(whole) * 100
+        if not (1 <= len(fraction) <= 2 and fraction.isascii() and fraction.isdigit()):
+            raise ValueError("invalid_money")
+        return int(whole + fraction.ljust(2, "0"))
+    digits = value[1:] if value[:1] == "-" else value
+    if not (1 <= len(digits) <= 16 and digits.isascii() and digits.isdigit()):
         raise ValueError("invalid_" + kind)
     number = int(value)
     if abs(number) > MAX_SAFE or (kind == "uint" and number < 0):

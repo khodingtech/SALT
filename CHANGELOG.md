@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0
+
+- Bring the application services, built-in guide, data tools and workflow builder into the main runtime.
+- Parse sales directly into integer cents and stream bounded CSV lines.
+- Ship an offline Windows kit and a Python wheel with SHA-256 checksums.
+- Read the [release notes](docs/RELEASE-2.0.0.md) before opening existing workspaces.
+
 ## 1.1.0+services.12 (reliability preview)
 
 - Reject invalid sales deliveries as a unit and identify the first bad record.

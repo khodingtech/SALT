@@ -3,7 +3,7 @@
 SALT is a local toolkit for building software. Use Structure to start a
 project, Pipeline to run steps and Bridge to call those steps from other
 programs. The same tools can process shop records or handle equipment alerts.
-This preview runs on a trusted computer using Python 3.10+ with SQLite.
+This release runs on a trusted computer using Python 3.10+ with SQLite.
 
 ## Five-minute tour
 

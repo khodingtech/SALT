@@ -5,6 +5,8 @@ from .errors import ExecutionError, InvalidWorkload
 from .shield.validation import load_job
 from .core.operations import OPERATIONS
 
+__version__ = "2.0.0"
+
 __all__ = ["execute", "orchestrate", "load_job", "OPERATIONS",
            "ExecutionError", "InvalidWorkload"]
 

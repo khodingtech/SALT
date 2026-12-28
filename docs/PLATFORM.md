@@ -1,6 +1,6 @@
 # SALT Monitor and SALT Connect
 
-The services.12 preview lets local applications share a library while keeping
+The 2.0.0 release lets local applications share a library while keeping
 their databases separate. It includes health snapshots, event delivery,
 numeric analysis and document retrieval. Python 3.10+ with SQLite runs the
 library offline. There is no required web server, subscription, model
@@ -22,7 +22,7 @@ Use a fresh folder name for the starter and a new file name for each report.
 
 ```powershell
 python -m venv .venv-salt
-.\.venv-salt\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-1.1.0+services.12-py3-none-any.whl
+.\.venv-salt\Scripts\python.exe -m pip install --no-index --no-deps .\khoding_salt_runtime-2.0.0-py3-none-any.whl
 .\.venv-salt\Scripts\salt-kit.exe demo
 .\.venv-salt\Scripts\salt-kit.exe init my-product
 .\.venv-salt\Scripts\python.exe .\my-product\main.py

@@ -2,15 +2,15 @@
 
 **SALT** is an offline-first Python library from Khoding Technologies. It lets applications process data, connect to each other, search documents and run workflows that can resume after an interruption.
 
-## [Reliability preview and upgrade guide](docs/RELIABILITY.md) · Studio 1.1.0
+## [Download SALT 2.0.0](https://github.com/khodingtech/SALT/releases/tag/v2.0.0) · [Upgrade guide](docs/RELIABILITY.md)
 
-On Windows, double-click **Start-Studio.cmd** in this checkout. On Linux run `python3 salt_studio.py --folder examples --open`. See [Studio](docs/STUDIO.md) for local access, monitoring and recovery.
+On Windows, extract the Windows ZIP and run **Start-SALT.cmd** or double-click **Start-Studio.cmd** in this checkout. On Linux run `python3 salt_studio.py --folder examples --open`. See [Studio](docs/STUDIO.md) for local access, monitoring and recovery.
 
 ![Studio showing measured benchmark history](docs/studio-history.png)
 
-## SALT Runtime 1.1.0
+## SALT Runtime 2.0.0
 
-[Install and upgrade](docs/RELEASE-1.1.0.md) · [Build and test](TESTING.md) · [Recovery](docs/RELIABILITY-GUARANTEES.md)
+[Install and upgrade](docs/RELEASE-2.0.0.md) · [Build and test](TESTING.md) · [Recovery](docs/RELIABILITY-GUARANTEES.md)
 
 ## Python SDK
 
@@ -74,21 +74,21 @@ and [benchmark method](docs/BENCHMARK-METHODOLOGY.md). See also
 [architecture](ARCHITECTURE.md), [security](SECURITY.md), [roadmap](ROADMAP.md)
 and [changes](CHANGELOG.md). Older version notes describe historical behavior.
 
-## Ask SALT preview
+## Ask SALT
 
 Open **Ask SALT** in local Studio or run
 `python salt_ask.py "How do I resume after load shedding?"`.
 This optional documentation assistant runs on the CPU with bundled weights.
 See [training, evaluation and limitations](docs/ASK.md).
 
-## SALT Data preview
+## SALT Data
 
 Use SALT inside another app to save settings, queue device readings and import
 CSV records offline. Run `python salt_data.py demo` to see a shop stock file
 pause, resume and report duplicate or invalid entries. See the
 [application library](docs/SERVICES.md) and [CSV guide](docs/DATA.md).
 
-## SALT Monitor and Connect preview
+## SALT Monitor and Connect
 
 **SALT** is a library of tools from Khoding Technologies. Apps can use it to
 process data, pass messages between products, search documents and resume
@@ -102,14 +102,14 @@ The report opens locally in your browser. [See how to connect your own products]
 Run `python salt_kit.py demo` for a text summary. The [platform guide](docs/PLATFORM.md)
 covers project generation, health checks, integration, batching and offline embeddings.
 
-## SALT Compute and Cache preview
+## SALT Compute and Cache
 
 Calculate several totals in a single pass, reuse recent reports after an app
 restart and embed repeated text once per batch. Try `python salt_kit.py demo`.
 Compare small and large workloads on your computer with `python benchmark_compute.py`.
 See the [Compute and Cache guide](docs/COMPUTE.md) for code and limits.
 
-## SALT Structure, Pipeline and Bridge preview
+## SALT Structure, Pipeline and Bridge
 
 Run `python salt_kit.py showcase` or double-click **Start-SALT-Pipelines.cmd**
 on Windows. See a fictional shop answer a sales question and a machine gateway
