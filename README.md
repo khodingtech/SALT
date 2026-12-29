@@ -55,7 +55,7 @@ It uses fictional sensor data and never controls equipment.
 ## Start in SALT Home
 
 Open **Start-SALT.cmd** on Windows or run `python salt_studio.py --home --open`
-from a trusted checkout. Choose a task,
+from a trusted checkout. Choose **Open sales CSV** to check an order export locally, or choose a task,
 run the sample and open **Use this in your software** for code. See the
 [Home guide](docs/HOME.md) for workspaces, starter projects and limits.
 

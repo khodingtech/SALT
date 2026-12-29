@@ -90,3 +90,8 @@ dialog h2{margin:0}
 h2{font-size:23px}#fields{margin-top:14px}.method{grid-template-columns:1fr;gap:3px}
 #result{padding:13px}#mode{font-size:12px}.eyebrow{font-size:11px}
 }
+
+.file-start{margin-bottom:18px;padding:16px 22px;background:#e7f5f1;border-color:#c2e0d8}
+.file-start p{font-size:14px}
+.file-start a{font-size:15px;background:#006c5f;color:white;padding:11px 17px;border-radius:9px;text-decoration:none;font-weight:600}
+.file-start a:hover{background:#004f47}

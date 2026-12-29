@@ -32,9 +32,48 @@ PROBE = b"""
   };
   let message="passed";
   try {
+    if(location.pathname==="/sales"){
+      el("sample").click();
+      await wait(()=>!el("mapping").hidden,"sample loaded");
+      const calculate=async text=>{
+        el("calculate").click();
+        await wait(()=>!el("findings").hidden,"calculate");
+        check(el("findings").textContent.includes(text),"expected "+text+" got "+el("findings").textContent);
+        check(document.documentElement.scrollWidth<=innerWidth,"sales overflow");
+      };
+      await calculate("3,900.50");
+      check(el("answer").textContent.includes("Acornhoek"),"leader");
+      set("sales","Branch");
+      check(el("findings").hidden,"mapping changed");
+      await calculate("three different columns");
+      el("clear").click();
+      check(el("mapping").hidden && el("findings").hidden,"clear file");
+      el("style").value="decimal-comma";
+      const load=async data=>{
+        const transfer=new DataTransfer();
+        transfer.items.add(new File([data],"orders.csv",{type:"text/csv"}));
+        el("file").files=transfer.files;
+        el("file").dispatchEvent(new Event("change"));
+        await wait(()=>!el("mapping").hidden,"file loaded");
+      };
+      await load("ID;Branch;Amount\\n1;A;8,20\\n2;B;0,10");
+      await calculate("8.30");
+      el("choices").children[3].click();
+      await wait(()=>el("answer").textContent.includes("2 orders"),"order count");
+      await load("ID;Branch;Amount\\n1;A;8,20\\n1;B;0,10");
+      await calculate("1 rejected");
+      check(el("save").hidden,"conflict should disable exports");
+      sessionStorage.setItem("checkedSales","true");
+      document.querySelector('a[href="/home"]').click();
+      return;
+    }
     if(location.pathname==="/home") {
       await wait(()=>!el("workspace").hidden,"loading home");
       check(!location.hash,"token removed");
+      if(!sessionStorage.getItem("checkedSales")){
+        document.querySelector("#fileStart a").click();
+        return;
+      }
       await run("2,100.50");
       set("amount0","900");
       check(el("result").hidden,"edited input must invalidate results");
@@ -80,7 +119,7 @@ class Probe(TestHandler):
         super().do_GET()
 
     def send(self, code, body, mime="application/json"):
-        if self.path == "/home" and code == 200 and mime == "text/html":
+        if self.path in ("/home", "/sales") and code == 200 and mime == "text/html":
             body = body.replace(b"</body>", b'<script defer src="/browser-test.js"></script></body>')
         super().send(code, body, mime)
 
@@ -107,7 +146,7 @@ def check(width):
                     raise RuntimeError(f"Home timed out at {width}")
                 if server.result != "passed":
                     raise RuntimeError(f"Home at {width} failed {server.result}")
-                print(f"::notice::Home passed at {width} with five demos, guide, starter and builder handoff")
+                print(f"::notice::Home passed at {width} with CSV sales, five demos, guide, starter and builder handoff")
             finally:
                 process.terminate()
                 process.wait(timeout=8)

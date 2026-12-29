@@ -11,13 +11,16 @@ import sqlite3
 from ..store import StoreError
 from .model import Studio
 from .builder import Builder
-from . import home
+from . import home, sales
 from .inbox import manage, webhook
 from ..shield.validation import _object, _float, _structure
 from ..errors import InvalidWorkload
 
 ASSETS = {"/": ("index.html", "text/html"), "/studio.css": ("studio.css", "text/css"),
           "/studio.js": ("studio.js", "text/javascript"),
+          "/sales": ("sales.html", "text/html"),
+          "/sales.js": ("sales.js", "text/javascript"),
+          "/sales.css": ("sales.css", "text/css"),
           "/home": ("home.html", "text/html"),
           "/home.css": ("home.css", "text/css"),
           "/home.js": ("home.js", "text/javascript"),
@@ -68,7 +71,7 @@ class Handler(BaseHTTPRequestHandler):
         model = self.server.model
         try:
             size = int(self.headers.get("Content-Length", "-1"))
-            if self.path in ("/pipeline", "/automate"):
+            if self.path in ("/pipeline", "/automate", "/sales"):
                 if not 0 < size <= 512 * 1024:
                     return self.send(400, {"error": "Keep the request under 512 KiB."})
                 try:
@@ -78,6 +81,8 @@ class Handler(BaseHTTPRequestHandler):
                                          parse_constant=_float)
                     if type(request) is not dict:
                         raise ValueError("Expected a workflow request.")
+                    if self.path == "/sales":
+                        return self.send(200, sales.request(request))
                     if self.path == "/automate":
                         return self.send(200, manage(self.server, request))
                     return self.send(200, self.server.builder.request(request))

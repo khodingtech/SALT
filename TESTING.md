@@ -2,7 +2,7 @@
 
 ## v2.0 Studio source and installed package on PowerShell
 
-Use the full SDK checkout. Run the 382 source tests, build the wheel
+Use the full SDK checkout. Run the 390 source tests, build the wheel
 with setuptools 64+ and wheel already installed, then exercise it in a fresh
 environment. Neither a checkout nor build tools are needed by wheel users.
 

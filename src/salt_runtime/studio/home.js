@@ -197,7 +197,7 @@ $("askForm").onsubmit=async e=>{
 async function start(){
   try {
     if (example) {
-      $("nav").hidden=$("guide").hidden=true;
+      $("fileStart").hidden=$("nav").hidden=$("guide").hidden=true;
       put("mode","Saved example");put("run","Show result");
       put("foot","Preview only. Use Start-SALT.cmd in the Windows kit for editable examples, the builder and the offline guide.");
     }

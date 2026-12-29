@@ -48,3 +48,45 @@ The offline guide answers questions about SALT. The library search lists
 registered service methods. Some services are restricted to trusted Python
 code. A pump signal in Home is a supplied flag. For a simulated series with
 fault detection, open Start-Pump.cmd and follow the [pump guide](../examples/pump/README.md).
+
+## Check your own sales CSV
+
+From Home, choose **Open sales CSV** and **Try sample data**. Confirm the
+three columns and choose **Check and answer**. Four sample records give
+three orders, one repeat and R3,900.50 in sales. Acornhoek leads at R2,100.50.
+
+For a real file, export a UTF-8 CSV with one row per order. Keep the ID as
+text. Remove unnecessary personal information. Choose comma-separated
+with a decimal point or semicolon-separated with a decimal comma. Use
+nonnegative rand amounts with up to two fractional digits. Leave out
+currency symbols, grouping marks and refunds. Check each suggested
+column. Different branches must have different names. Capitalisation
+matters when grouping. Blank lines are ignored.
+
+Try "How many orders?", "Average sales", "Total sales in Acornhoek" or
+"Which branch sold the least?". The question parser recognises a small
+set of patterns. The table always shows the whole file. Each calculation
+uses only the three selected columns. Identical orders after normalisation
+count once. A changed branch or amount under an existing ID blocks totals,
+as does any rejected record. Review the first 50 issues, correct the CSV
+and select it again. Avoid using this with order lines that share IDs.
+
+The file is sent only to the local Studio process. Each question uses a
+fresh temporary database. The JSON report includes the question, branch
+names and aggregates. Keep downloaded reports private. Clear the file
+when done. Limits include 256 KiB for both input and expanded table,
+5,000 nonblank records, 64 columns and 200 branches.
+
+### Use the same check from Python on this branch
+
+Run with the branch package available on your Python path.
+
+```python
+from pathlib import Path
+from salt_runtime.services.sales import analyze_csv
+
+raw = Path("examples/connectors/sales.csv").read_bytes()
+columns = {"id": "id", "branch": "branch", "sales": "sales"}
+report = analyze_csv(raw, columns, "Total sales by branch")
+print(report["issues"] if report["rejected"] else report["values"])
+```

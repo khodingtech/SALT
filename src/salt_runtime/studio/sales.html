@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sales CSV · SALT Studio</title>
+<link rel="stylesheet" href="/home.css"><link rel="stylesheet" href="/sales.css">
+<script defer src="/sales.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><path fill="#78eac9" d="M20 1 39 11 20 21 1 11Z"/><path d="m2 20 18 10 18-10M2 29l18 10 18-10" stroke="#78eac9" stroke-width="3" fill="none"/></svg>SALT <span>Studio</span></div>
+<nav><a href="/home">← Home</a><a href="/sales" aria-current="page">Sales CSV</a></nav>
+</div></header>
+<main class="wrap">
+<section class="intro"><div class="eyebrow">Offline · South African rand</div>
+<h1>Check your sales</h1>
+<p>Choose a CSV export with one order per row. SALT checks order IDs before it adds up the sales.</p></section>
+<div class="desk">
+<section class="panel" id="controls">
+<h2>1. Choose your file</h2>
+<p>Use a small UTF-8 CSV with a header, up to 256 KiB. Remove private columns before opening it.</p>
+<label>CSV format<select id="style"><option value="standard">Comma separated · 1200.50</option><option value="decimal-comma">Semicolon separated · 1200,50</option></select></label>
+<label>Sales export<input id="file" type="file" accept=".csv,text/csv"></label>
+<div class="row actions"><button id="sample">Try sample data</button><button id="clear" hidden>Clear file</button></div>
+<p id="loaded" role="status"></p>
+<form id="mapping" hidden>
+<h2>2. Match your columns</h2>
+<p>Each order needs its own ID. Use plain amounts without R, spaces or thousands separators. Refunds are unsupported.</p>
+<label>Order ID<select required id="id"></select></label>
+<label>Branch<select required id="branch"></select></label>
+<label>Sales amount in rand<select required id="sales"></select></label>
+<h2>3. Ask about the orders</h2>
+<label>Question<input id="question" required maxlength="180" autocomplete="off" value="Which branch sold the most?"></label>
+<div id="choices"></div>
+<button class="primary" id="calculate">Check and answer</button>
+</form></section>
+<div class="right">
+<section id="empty" class="panel">
+<div class="eyebrow">Example file</div>
+<h2>What should the CSV look like?</h2>
+<table><thead><tr><th>Order ID</th><th>Branch</th><th>Sales</th></tr></thead><tbody id="exampleRows"></tbody></table>
+<p>Column names can differ. The last order appears twice, so SALT should count it once.</p>
+<p>Two branches can have the same sales total. SALT shows every branch that ties for first place.</p>
+</section>
+<section class="panel" id="findings" hidden tabindex="-1">
+<div class="row"><div id="source" class="eyebrow"></div><button id="save" hidden>Save JSON report</button></div>
+<h2 id="subject"></h2><div id="answer"></div>
+<div id="counts"></div>
+<div id="breakdown"></div>
+<p id="note"></p>
+</section>
+<aside class="panel"><h3>Where does the file go?</h3><p>Your browser sends a copy to SALT on this computer. The temporary database is removed after each answer. Clear the file to remove the on-screen data. Reports you save stay on your device.</p></aside>
+</div></div>
+<footer>Khoding Technologies <span>Stop Studio with Ctrl+C in the console.</span></footer>
+</main></body></html>
