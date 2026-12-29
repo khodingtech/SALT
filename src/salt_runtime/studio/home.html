@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SALT Home · Khoding Technologies</title>
+<link rel="stylesheet" href="/home.css"><script defer src="/home.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><path fill="#78eac9" d="M20 1 39 11 20 21 1 11Z"/><path d="m2 20 18 10 18-10M2 29l18 10 18-10" stroke="#78eac9" stroke-width="3" fill="none"/></svg>SALT <span>Studio</span></div>
+<nav id="nav"><a href="/home" aria-current="page">Home</a><a href="/builder">Workflow builder</a><a href="/">Execution</a></nav>
+<button id="guide" type="button">Ask SALT</button>
+</div></header>
+<main class="wrap">
+<section class="intro">
+<div class="eyebrow" id="version">Local workspace</div>
+<h1>What do you want to do?</h1>
+<p>SALT gives your software reusable tools for data, search and automation. Try a task below with fictional data.</p>
+</section>
+<p id="offline" role="alert" hidden></p>
+<div id="workspace" hidden>
+<div class="layout">
+<section aria-label="Pick a task" id="tasks"></section>
+<section class="panel" id="example" aria-label="Example">
+<div class="row"><span id="group" class="eyebrow"></span><span id="mode">Temporary test</span></div>
+<h2 id="title"></h2><p id="description"></p>
+<form id="trial">
+<div id="fields"></div>
+<div class="row actions"><button class="primary" id="run">Run example</button><button type="button" id="restore">Reset values</button><button type="button" id="builder">Edit workflow</button></div>
+</form>
+<div id="result" role="status" hidden><div class="eyebrow" id="label"></div><h3 id="headline"></h3><p id="summary"></p></div>
+<details id="raw" hidden><summary>See the full result</summary><pre id="output"></pre></details>
+<details id="develop"><summary>Use this in your software</summary>
+<p id="recipe"></p><pre id="code"></pre>
+<div class="row"><button id="copy">Copy Python</button><button id="starter">Download starter project</button></div>
+<p id="requirements"></p><p role="status" id="downloadStatus"></p></details>
+</section>
+</div>
+<details class="panel wide" id="directory">
+<summary>Explore the tool library <span id="total"></span></summary>
+<p>Search by task or method. These names are for developers integrating SALT.</p>
+<input id="filter" type="search" placeholder="Try cache, events or CSV" aria-label="Find a service method">
+<div id="matches" aria-live="polite"></div>
+</details>
+<details class="panel wide" id="help"><summary>Which part of Studio should I use?</summary>
+<div class="explain">
+<div><h3>Home</h3><p>Try isolated examples, ask the offline guide and download a starter project. Each example starts fresh.</p></div>
+<div><h3>Workflow builder</h3><p>Edit a sequence, save a workflow or connect a file inbox. Automate runs saved jobs while Studio is open.</p></div>
+<div><h3>Execution</h3><p>Run .slt jobs, measure speed, see history and make backups. Rerun an interrupted job to reuse its saved progress.</p></div>
+</div></details>
+</div>
+<footer>Khoding Technologies <span id="foot">Studio works locally. Stop the server with Ctrl+C in the console.</span></footer>
+</main>
+<dialog id="askDialog" aria-labelledby="askTitle">
+<div class="row"><h2 id="askTitle">Ask SALT</h2><button id="close">Close</button></div>
+<p>The offline guide answers questions about SALT. It cannot see your files or run jobs.</p>
+<form id="askForm"><label for="question">Your question</label>
+<div class="row"><input id="question" required maxlength="320" autocomplete="off" placeholder="How do I resume after a power cut?"><button class="primary">Ask</button></div></form>
+<div id="suggest"></div><p id="reply" role="status"></p>
+<details id="source" hidden><summary id="citation"></summary><pre id="excerpt"></pre></details>
+</dialog>
+</body></html>

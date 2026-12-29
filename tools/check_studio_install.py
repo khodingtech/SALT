@@ -105,3 +105,5 @@ if __name__ == "__main__":
     if os.environ.get("GITHUB_ACTIONS") == "true" and sys.platform == "win32" and sys.version_info[:2] == (3, 12):
         subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("check_builder_browser.py"))],
                        check=True, timeout=70)
+        subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("check_home_browser.py"))],
+                       check=True, timeout=100)

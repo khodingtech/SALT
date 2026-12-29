@@ -469,7 +469,19 @@ $("files").onclick=()=>{
 (async()=>{
   try {
     config = await api("config");
-    library();setPlan(config.templates.business,"business");
+    library();
+    const chosen=sessionStorage.getItem("salt-home-task");
+    sessionStorage.removeItem("salt-home-task");
+    let choice;
+    try { choice=JSON.parse(chosen); } catch { choice=null; }
+    if (choice && Object.hasOwn(config.templates,choice.key) && choice.inputs?.constructor===Object) {
+      const original=config.templates[choice.key];
+      setPlan({plan:original.plan,inputs:choice.inputs},choice.key);
+      dirty=JSON.stringify(original.inputs)!==JSON.stringify(inputs);
+      note("From Home · Test with your current inputs. Export inputs to keep them.");
+    } else {
+      setPlan(config.templates.business,"business");
+    }
     $("app").hidden=false;
     $("connection").textContent="Local session";
     $("connection").className="live";

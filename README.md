@@ -52,6 +52,13 @@ The [water pump demo](examples/pump/README.md) explains which readings
 triggered a local alert and how SALT recovers without duplicating messages.
 It uses fictional sensor data and never controls equipment.
 
+## Start in SALT Home
+
+Open **Start-SALT.cmd** on Windows or run `python salt_studio.py --home --open`
+from a trusted checkout. Choose a task,
+run the sample and open **Use this in your software** for code. See the
+[Home guide](docs/HOME.md) for workspaces, starter projects and limits.
+
 ## v0.6 modular foundation
 
 The source checkout runs directly. Keep the legacy scripts, _salt_compat.py

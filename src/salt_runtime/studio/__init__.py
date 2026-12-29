@@ -11,12 +11,16 @@ import sqlite3
 from ..store import StoreError
 from .model import Studio
 from .builder import Builder
+from . import home
 from .inbox import manage, webhook
 from ..shield.validation import _object, _float, _structure
 from ..errors import InvalidWorkload
 
 ASSETS = {"/": ("index.html", "text/html"), "/studio.css": ("studio.css", "text/css"),
           "/studio.js": ("studio.js", "text/javascript"),
+          "/home": ("home.html", "text/html"),
+          "/home.css": ("home.css", "text/css"),
+          "/home.js": ("home.js", "text/javascript"),
           "/builder": ("builder.html", "text/html"),
           "/builder.css": ("builder.css", "text/css"),
           "/builder.js": ("builder.js", "text/javascript")}
@@ -84,6 +88,16 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
                 raise ValueError
+            if self.path == "/home":
+                if data == {"action": "catalog"}:
+                    return self.send(200, home.catalog())
+                if set(data) != {"action", "task"} or not isinstance(data["task"], str):
+                    raise ValueError
+                if data["action"] == "starter":
+                    return self.send(200, home.starter(data["task"]), "application/zip")
+                if data["action"] == "run":
+                    return self.send(200, home.run(data["task"]))
+                raise ValueError
             if self.path == "/ask":
                 from ..ask import ask
                 try:
@@ -148,7 +162,9 @@ def cli():
     parser.add_argument("--db", default="studio.db")
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--open", action="store_true", help="Open the local URL in your browser")
-    parser.add_argument("--builder", action="store_true", help="Open the visual workflow builder")
+    page = parser.add_mutually_exclusive_group()
+    page.add_argument("--home", action="store_true", help="Open SALT Home")
+    page.add_argument("--builder", action="store_true", help="Open the visual workflow builder")
     args = parser.parse_args()
     try:
         model = Studio(args.folder, args.db)
@@ -156,7 +172,8 @@ def cli():
     except (ValueError, OSError, OverflowError):
         parser.error("Check folder, database and loopback port")
     with server:
-        url = f"http://{server.host}/{'builder' if args.builder else ''}#{server.token}"
+        start = "home" if args.home else "builder" if args.builder else ""
+        url = f"http://{server.host}/{start}#{server.token}"
         print("Open " + url, flush=True)
         if args.open:
             import webbrowser

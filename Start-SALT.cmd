@@ -1,2 +1,6 @@
 @echo off
-call "%~dp0Start-Builder.cmd"
+setlocal
+cd /d "%~dp0"
+if not exist "studio-workflows" mkdir "studio-workflows"
+python -B salt_studio.py --folder studio-workflows --db studio-workflows/studio.db --home --open
+if errorlevel 1 pause

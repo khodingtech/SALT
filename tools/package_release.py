@@ -16,7 +16,7 @@ Extract the entire ZIP into a new writable folder.
 Use Python 3.10 or newer with SQLite. Check python --version in PowerShell.
 
 1. Open Validate-Integration.cmd for the shop example. Expect 11 orders and R8,425.50.
-2. Open Start-SALT.cmd and choose Branch sales, then Run test.
+2. Open Start-SALT.cmd, choose Compare sales and select Run example.
 3. Stop the server with Ctrl+C in its console before closing or copying the folder.
 
 Keep studio-workflows private. Back up existing data before upgrading.
