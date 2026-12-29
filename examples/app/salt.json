@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "products": {
+    "shop": {
+      "folder": "var/shop",
+      "methods": ["sales.inspect", "sales.analyze"]
+    }
+  }
+}

@@ -10,3 +10,13 @@ if (-not $result.ok -or $result.output.values[0].value -ne "2100.50") {
     throw "Incorrect report from PowerShell"
 }
 Write-Output "PowerShell workflow verified"
+
+$sales = @{
+    method = "sales.analyze"
+    params = @{ text = (Get-Content -Raw -Encoding UTF8 sales-app.csv) }
+}
+$report = Invoke-Salt -Project sales-app.json -Product shop -Python $Python -Request $sales
+if ($report.sales -ne "3900.50" -or $report.duplicates -ne 1 -or $report.rejected -ne 0) {
+    throw "Unexpected sales totals from PowerShell"
+}
+Write-Output "::notice::Installed PowerShell sales check passed"

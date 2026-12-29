@@ -28,6 +28,11 @@ class SALT:
         self.state = State(self.folder / "app.db")
         self.events = Events(self.folder / "app.db")
 
+    @property
+    def sales(self):
+        from .sales import Sales
+        return Sales()
+
     def pipeline(self, plan, inputs=None, *, dry_run=False):
         from .pipeline import run
         return run(self, self.catalog(), plan, inputs, dry_run=dry_run)
@@ -68,6 +73,8 @@ class SALT:
             "cache.delete": "Remove one cached application value.",
             "cache.clear": "Clear cached app values or computed reports.",
             "cache.stats": "Count unexpired values, reports and their bytes.",
+            "sales.inspect": "List sales CSV headers and count nonblank records.",
+            "sales.analyze": "Check sales CSV text and answer a rand sales question.",
             "data.analyze": "Compute grouped totals, counts, ranges and means.",
             "data.top": "Get the highest or lowest rows for a column.",
             "events.publish_many": "Commit up to 1,000 events in one transaction.",

@@ -20,6 +20,8 @@ DEFAULTS = {
                             key="id", atomic=True, schema=dict(id="text", branch="text", sales="money", units="uint"))),
     "data.import_csv": ("Load CSV", dict(dataset="orders", text={"$ref": "inputs.csv"}, key="id", atomic=True,
                          schema=dict(id="text", branch="text", sales="money", units="uint"))),
+    "sales.inspect": ("Check sales columns", dict(text={"$ref": "inputs.csv"})),
+    "sales.analyze": ("Check sales and totals", dict(text={"$ref": "inputs.csv"})),
     "data.answer": ("Answer a question", dict(dataset="orders", question={"$ref": "inputs.question"})),
     "compute.summarize": ("Summarize sales", dict(dataset="orders", columns=["sales", "units"],
                           group_by="branch", use_cache=True)),

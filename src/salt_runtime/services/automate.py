@@ -17,6 +17,7 @@ from ..shield.validation import _float, _object, _structure, integer
 
 LIMIT = 256 * 1024
 METHODS = frozenset("""
+sales.inspect sales.analyze
 data.import_records data.import_csv data.answer compute.summarize data.top data.rows
 data.issues rag.embed compute.embed_many rag.index rag.answer state.put state.get
 cache.put cache.get cache.stats events.publish events.pending monitor.snapshot

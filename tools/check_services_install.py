@@ -58,6 +58,9 @@ def main():
                            cwd=work, check=True, timeout=20)
         answer = json.loads(run_kit("question", "business/salt.json", "app", "orders", "total sales"))
         assert answer["values"][0]["value"] == "3900.50"
+        example = Path(__file__).resolve().parents[1] / "examples/app"
+        Path(tmp, "sales-app.csv").write_bytes((example / "orders.csv").read_bytes())
+        Path(tmp, "sales-app.json").write_bytes((example / "salt.json").read_bytes())
         if sys.platform == "win32":
             test = Path(__file__).resolve().with_name("check_bridge.ps1")
             subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
@@ -84,6 +87,19 @@ def main():
                 const {readFileSync} = await import("node:fs");
                 const read = path => JSON.parse(readFileSync(path, "utf8"));
                 const business = connectProject("business/salt.json", "app", {python:process.argv[2]});
+                const csv = readFileSync("sales-app.csv", "utf8");
+                const sales = connectProject("sales-app.json", "shop", {python:process.argv[2]});
+                const info = await sales.sales.inspect(csv);
+                const summary = await sales.sales.analyze(csv);
+                if (info.count !== 4 || summary.sales !== "3900.50" || summary.duplicates !== 1)
+                    throw Error("Sales bridge mismatch");
+                const issues = await sales.sales.analyze(csv.trimEnd()+"\\n003,Acornhoek,901");
+                if (!issues.rejected || Object.hasOwn(issues,"sales")) throw Error("Partial result");
+                const mapped = await sales.sales.analyze("ref;shop;amount\\n1;A;5,25", {
+                  columns:{id:"ref",branch:"shop",sales:"amount"}, style:"decimal-comma", question:"total sales"
+                });
+                if (mapped.sales !== "5.25") throw Error("Wrong custom mapping");
+                console.log("::notice::Installed Node sales checks passed");
                 const pipeline = await business.pipeline(read("business/pipelines/main.json"),
                                                         read("business/inputs/sample.json"));
                 if (!pipeline.ok || pipeline.output.values[0].value !== "2100.50")

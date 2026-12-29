@@ -26,7 +26,7 @@ function btn(text, fn, cls) {
 }
 function group(method) {
   if (method === "compute.summarize") return "data";
-  return {data:"data", rag:"ai", compute:"ai", cache:"storage", state:"storage",
+  return {data:"data", sales:"data", rag:"ai", compute:"ai", cache:"storage", state:"storage",
           events:"events", monitor:"events"}[method.split(".")[0]];
 }
 function icon(method) {

@@ -170,3 +170,7 @@ explains how to ask the separate sales and document tools about your inputs.
 Open **Validate-Integration.cmd** on Windows. Watch a shop and an accounts
 app reconcile 11 fictional orders over five days, including a restart and
 a delayed retry. [See the example and optional Node client](examples/handoff/README.md).
+
+## Connect a local app
+
+Open **Start-App-Check.cmd** to compare the same order export in Python and Node.js. See the [working app and integration guide](examples/app/README.md) for sample code and access controls.

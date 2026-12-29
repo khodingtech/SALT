@@ -49,6 +49,19 @@
 <div id="breakdown"></div>
 <p id="note"></p>
 </section>
+<details class="panel"><summary>Use this in your app</summary>
+<p>These examples use the starter kit and CSV text with id, branch and sales columns. Keep money amounts as text. Check rejected records before displaying a total.</p>
+<h3>Python</h3><pre>from salt_services import SALT
+app = SALT("shop")
+report = app.sales.analyze(text)
+print(report["issues"] if report["rejected"]
+      else report["sales"])</pre>
+<h3>Node.js</h3><pre>import {connect} from "./integrations/node/salt.mjs";
+const app = connect("shop", {script: "./salt_services.py"});
+const report = await app.sales.analyze(text);
+console.log(report.rejected ? report.issues : report.sales);</pre>
+<p>Run these from the kit root with your own CSV text. Open Start-App-Check.cmd for the working example. See examples/app/README.md for custom columns.</p>
+</details>
 <aside class="panel"><h3>Where does the file go?</h3><p>Your browser sends a copy to SALT on this computer. The temporary database is removed after each answer. Clear the file to remove the on-screen data. Reports you save stay on your device.</p></aside>
 </div></div>
 <footer>Khoding Technologies <span>Stop Studio with Ctrl+C in the console.</span></footer>

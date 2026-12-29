@@ -50,6 +50,17 @@ function client(selection, python, script) {
     });
   };
   const call = (method, params = {}) => send({ method, params });
+  function sales(method, text, options = {}) {
+    if (typeof text !== "string" || !options || typeof options !== "object" ||
+        Array.isArray(options) || Object.hasOwn(options, "text")) {
+      throw new TypeError("Supply CSV text followed by an options object");
+    }
+    return call(method, {...options, text});
+  }
+  call.sales = {
+    inspect: (text, options) => sales("sales.inspect", text, options),
+    analyze: (text, options) => sales("sales.analyze", text, options)
+  };
   call.batch = requests => send({ batch: requests });
   call.pipeline = (pipeline, inputs = {}, dry_run = false) => send({pipeline, inputs, dry_run});
   return call;

@@ -79,3 +79,23 @@ def analyze_csv(raw, columns, question="Which branch sold the most?", style="sta
                       sales=data.answer("orders", "total sales")["values"][0]["value"],
                       branches=data.answer("orders", "total sales by branch")["values"])
         return result
+
+
+def _bytes(text):
+    if type(text) is not str or len(text) > LIMIT:
+        raise ValueError("Supply UTF-8 CSV text up to 256 KiB.")
+    return text.encode("utf-8")
+
+
+class Sales:
+    """Stateless text interface shared by Python, Connect and the JSON bridge."""
+
+    @staticmethod
+    def inspect(text, *, style="standard"):
+        return inspect_csv(_bytes(text), style)
+
+    @staticmethod
+    def analyze(text, *, columns=None, question="Which branch sold the most?", style="standard"):
+        if columns is None:
+            columns = {key: key for key in SCHEMA}
+        return analyze_csv(_bytes(text), columns, question, style)
