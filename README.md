@@ -45,6 +45,13 @@ outbox acknowledgments and verified snapshots. Opening a legacy database
 through Store explicitly upgrades it. Ordinary runner commands keep the
 legacy format on fresh databases.
 
+## Try a machine simulation
+
+Run **Start-Pump.cmd** on Windows or `python examples/pump/demo.py --open`.
+The [water pump demo](examples/pump/README.md) explains which readings
+triggered a local alert and how SALT recovers without duplicating messages.
+It uses fictional sensor data and never controls equipment.
+
 ## v0.6 modular foundation
 
 The source checkout runs directly. Keep the legacy scripts, _salt_compat.py

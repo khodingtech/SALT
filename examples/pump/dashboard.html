@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SALT · Pump monitor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f3;color:#142e33;font:16px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102d32;color:white}
+nav,main{max-width:1100px;margin:auto;padding:0 24px}
+nav,.row,.tabs,.buttons,.strip,.key{display:flex;align-items:center;gap:12px}
+nav,.row,.strip{justify-content:space-between;flex-wrap:wrap}
+nav{padding-block:15px}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;letter-spacing:3px;font-weight:800}
+.brand svg{width:30px;height:30px}
+nav small{color:#d0e6e3}
+main{padding-bottom:32px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(29px,4vw,38px);letter-spacing:-.045em;line-height:1.12;margin:5px 0 8px}
+h2{font-size:20px;line-height:1.25;letter-spacing:-.02em}
+h3{font-size:16px}
+p,small{color:#4b6366}
+small{font-size:14px}
+.lead{padding-block:23px 18px}
+.label{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#276d6b;font-weight:700}
+button{cursor:pointer;font:inherit;font-size:15px;font-weight:600;color:inherit;border-radius:9px;border:1px solid #cedad9;background:white;padding:10px 15px}
+button:hover{background:#e6f1ef}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #278bad;outline-offset:2px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.tabs button{padding:12px 6px}
+.tabs button[aria-pressed=true],.primary{background:#125b59;border-color:#125b59;color:white}
+.primary:hover{background:#164947}
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:16px;margin:16px 0}
+.box,details{background:white;border:1px solid #d9e2df;border-radius:15px;padding:20px;min-width:0}
+.box{box-shadow:0 3px 6px #1b373805}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:24px;padding:5px 12px;background:#e8f3ed;color:#116346}
+.warn{color:#824609;background:#fff1d7}
+.fault{color:#a42e22;background:#ffede8}
+.values{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 8px}
+.values button{text-align:left;padding:10px 14px;display:block;min-width:0;font-weight:400}
+.values button[aria-pressed=true]{background:#edf8f5;border-color:#328881;box-shadow:inset 0 0 0 1px #328881}
+.values b{display:block;font-size:29px;letter-spacing:-.035em;font-weight:650}
+.values small{font-size:13px}
+#plot{display:block;width:100%;height:170px}
+.key{font-size:13px;gap:7px;color:#4b6366;justify-content:center;flex-wrap:wrap}
+.key i{width:16px;border-top:3px solid #16867e}
+.key i.dashed{border-top:2px dashed #b86924;margin-left:10px}
+#position{width:100%;margin:15px 0 8px;accent-color:#126b63;cursor:pointer}
+.buttons{gap:8px;flex-wrap:wrap}.buttons button{flex:1;padding-inline:8px;white-space:nowrap}
+.info{padding:14px 0 17px;border-bottom:1px solid #e0e6e3;margin-bottom:16px}
+.info p{margin-top:9px}
+#log{list-style:none;padding:0;margin:0}
+#log li{font-size:15px;display:flex;gap:10px;align-items:baseline;margin-top:13px}
+#log li small{min-width:38px}
+#log b{font-weight:600}
+.context{margin-top:18px;background:#f3f6f5;color:#385857;border-radius:9px;padding:12px;font-size:14px}
+details{margin:12px 0;padding:14px 18px}
+summary{font-weight:650;cursor:pointer}
+details[open] summary{margin-bottom:12px}
+ol{margin:0;padding-left:22px}
+ol li{margin:8px 0}details p{margin:9px 0}
+.strip{padding:6px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
+td,th{padding:8px 5px;border-bottom:1px solid #e0e6e3}
+td:first-child,th:first-child{text-align:left}
+footer{color:#506667;font-size:14px;margin-top:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr;gap:12px}.tabs{grid-template-columns:repeat(2,1fr)}nav,main{padding-inline:14px}.box{padding:15px}.lead{padding:17px 0}.tabs button{padding:9px 4px}#plot{height:143px}.buttons button{font-size:14px}.values button{padding:9px}.values b{font-size:24px}.values small{font-size:12px}table{font-size:12px}th,td{padding:7px 2px}nav small{font-size:12px}.row{gap:7px}}
+</style>
+<header><nav><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#99ead4" d="M2 9 16 1l14 8-14 8zM2 14l14 8 14-8v5l-14 8-14-8z"/><path fill="#4cae9d" d="M2 22l14 8 14-8v3l-14 7L2 25z"/></svg>SALT</div><small>Khoding Technologies &nbsp; / &nbsp; Offline demo</small></nav></header>
+<main>
+<section class="lead"><div class="label">Pump 01 &nbsp; · &nbsp; Simulated readings</div>
+<h1>Water pump monitor</h1>
+<p>Pick a scenario and press Play. See what triggered an alert and when it cleared.</p></section>
+<div id="cases" class="tabs" role="group" aria-label="Choose a scenario"></div>
+<div class="grid">
+<section class="box">
+<div class="row"><h2>Sensor readings</h2><small id="counter"></small></div>
+<div class="values" role="group" aria-label="Select the metric to chart">
+<button id="temp"><span>Temperature</span><b id="t"></b><small id="heatLimit"></small></button>
+<button id="flow"><span>Water flow</span><b id="f"></b><small id="flowLimit"></small></button>
+</div>
+<svg id="plot" role="img" aria-label="Sensor history"></svg>
+<div class="key"><i></i><span id="metric"></span><i class="dashed"></i>Demo threshold</div>
+<input type="range" id="position" min="1" max="12" value="6" aria-label="Reading number">
+<div class="buttons"><button id="prev">Previous</button><button class="primary" id="play">Play</button><button id="next">Next</button><button id="reset">Restart</button></div>
+</section>
+<section class="box">
+<div class="row"><h2>Pump status</h2><span class="tag" id="badge"></span></div>
+<div aria-live="polite" class="info"><h2 id="title"></h2><p id="why"></p></div>
+<div class="row"><h3>What SALT recorded</h3><small id="count"></small></div>
+<ul id="log"></ul>
+<div class="context" id="replay"></div>
+</section></div>
+<details><summary>How does SALT make a decision?</summary>
+<ol><li><b>Read.</b> This example supplies fictional readings. The gaps represent a sensor that stopped reporting.</li>
+<li><b>Check.</b> Two consecutive readings at or above 80 °C or below 20 L/min open the corresponding alert. A single spike is marked for observation.</li>
+<li><b>Remember.</b> SALT State saves the reading and the decision. A missing signal opens its own alert immediately. An existing fault stays open during that gap.</li>
+<li><b>Notify.</b> SALT Pipeline puts one local message in the event queue when an alert opens. Two consecutive valid readings back in range clear that alert and create one recovery message.</li>
+<li><b>Verify.</b> SALT Monitor checks the local database and counts the messages. A recovery here describes the simulated readings only.</li></ol>
+<p>The example defines the rules. SALT handles storage, workflow steps and event delivery to a local queue. No equipment is connected or controlled.</p></details>
+<details id="checks"><summary>Check the four runs and download the data</summary>
+<div class="strip"><small>All 12 readings per scenario, including future steps in the replay.</small><button id="download">Save JSON</button></div>
+<table><thead><tr><th>Scenario</th><th>Alerts</th><th>Cleared</th><th>Duplicates</th><th>Store</th></tr></thead><tbody id="results"></tbody></table>
+<p>Each run reopened its saved state after reading 6 and repeated that reading. The duplicate count compares stored messages with every expected change. The checks ran when Python built this report.</p></details>
+<footer id="note"></footer>
+<noscript>Enable JavaScript in your browser to control this offline replay.</noscript>
+</main>
+<script>
+const data=%%DATA%%;
+const $=id=>document.getElementById(id);
+const labels={heat:'High temperature',flow:'Low flow',signal:'Signal loss'};
+const say=(id,value)=>{$(id).textContent=value};
+let current='heat',index=5,metric='temp',timer=null;
+const frames=()=>data.cases[current].frames;
+const num=n=>String(n).padStart(2,'0');
+function graph(){
+ const svg=$('plot'),w=Math.max(230,Math.floor(svg.getBoundingClientRect().width)),h=svg.clientHeight||160;
+ const list=frames(),lo=metric==='temp'?40:0,hi=metric==='temp'?100:60;
+ const limit=metric==='temp'?data.temperature:data.flow;
+ const x=i=>33+(w-48)*i/(list.length-1),y=v=>12+(h-36)*(hi-v)/(hi-lo);
+ const parts=[];
+ for(let v=lo;v<=hi;v+=20){
+  parts.push('<path d="M30 '+y(v)+' H'+(w-9)+'" stroke="#e1e8e7"/><text x="0" y="'+(y(v)+4)+'" fill="#52696b" font-size="12">'+v+'</text>');
+ }
+ parts.push('<path d="M30 '+y(limit)+' H'+(w-9)+'" stroke="#b86924" stroke-width="1.7" stroke-dasharray="5 4"/>');
+ for(let i=0;i<list.length;i++){
+  parts.push('<text x="'+x(i)+'" y="'+(h-4)+'" text-anchor="middle" font-size="11" fill="#52696b">'+(i+1)+'</text>');
+  if(i>index)continue;
+  const v=list[i][metric],prior=i?list[i-1][metric]:null;
+  if(v===null){
+   parts.push('<text x="'+x(i)+'" y="'+y(lo+30)+'" text-anchor="middle" fill="#a42e22">×</text>');continue;
+  }
+  if(prior!==null)parts.push('<path d="M'+x(i-1)+' '+y(prior)+' L'+x(i)+' '+y(v)+'" stroke="#16867e" stroke-width="3"/>');
+  const high=metric==='temp'?v>=limit:v<limit;
+  parts.push('<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===index?6:4)+'" fill="'+(high?'#be422f':'#10756e')+'" stroke="white" stroke-width="1.5"/>');
+ }
+ svg.innerHTML=parts.join('');
+ svg.setAttribute('aria-label',(metric==='temp'?'Temperature in degrees Celsius':'Flow in litres per minute')+' through reading '+(index+1)+'. '+list.slice(0,index+1).map(r=>r[metric]??'missing').join(', '));
+}
+function render(){
+ const list=frames(),r=list[index],open=Object.keys(labels).filter(k=>r.active[k]);
+ const warm=Object.keys(labels).filter(k=>r.streak[k]&&!r.active[k]);
+ const history=list.slice(0,index+1).flatMap(f=>f.changes);
+ for(const btn of $('cases').children)btn.setAttribute('aria-pressed',btn.dataset.name===current);
+ for(const key of ['temp','flow'])$(key).setAttribute('aria-pressed',metric===key);
+ say('counter','Reading '+(index+1)+' of '+list.length);
+ say('t',r.temp===null?'No data':r.temp+' °C');say('f',r.flow===null?'No data':r.flow+' L/min');
+ say('metric',metric==='temp'?'Temperature':'Water flow');
+ $('position').max=list.length;$('position').value=index+1;$('prev').disabled=index===0;$('next').disabled=index===list.length-1;
+ const missing=r.temp===null||r.flow===null;
+ const cleared=r.changes.some(e=>e.payload.kind==='cleared');
+ $('badge').className='tag '+(open.length?'fault':warm.length?'warn':'');
+ say('badge',open.length?'Alert open':warm.length?'Watch':cleared?'Recovered':'Normal');
+ let title='Within the demo range',why='Neither sensor has reached its alert threshold.';
+ if(open.length){
+  title=open.map(k=>labels[k]).join(' + ');
+  why=open.map(k=>{
+   if(k==='signal')return missing?'Sensor data is missing. SALT cannot confirm a recovery.':'Readings are back. One more complete reading will clear the signal alert.';
+   if(missing)return 'The earlier fault stays open during the gap.';
+   if(r.streak[k])return 'One reading is back in range. One more is needed to clear the alert.';
+   return k==='heat'?'At least two consecutive readings reached 80 °C or higher.':'At least two consecutive readings fell below 20 L/min.';
+  }).join(' ');
+ }else if(warm.length){
+  title='One unusual reading';why='SALT waits for a second reading beyond the same threshold before opening an alert.';
+ }else if(cleared){
+  title='Back in range';why='Two consecutive readings confirmed recovery. SALT recorded the change.';
+ }else if(index&&Object.values(list[index-1].streak).some(Boolean)){
+  title='The spike passed';why='The next reading was normal. No fault alert was needed.';
+ }
+ say('title',title);say('why',why);
+ say('count',history.length+' message'+(history.length===1?'':'s'));
+ $('log').replaceChildren();
+ for(const event of [...history].reverse()){
+  const line=document.createElement('li'),n=document.createElement('small'),text=document.createElement('b');
+  n.textContent='#'+num(event.payload.seq);
+  text.textContent=labels[event.payload.rule]+(event.payload.kind==='opened'?' detected':' cleared');
+  line.append(n,text);$('log').append(line);
+ }
+ if(!history.length){const line=document.createElement('li');line.textContent='No alerts recorded so far.';$('log').append(line);}
+ say('replay',index<5?'At reading 6 the demo will reopen the database and repeat that reading.':'Restart check passed. Repeating reading 6 added no extra messages.');
+ say('play',timer?'Pause':index===list.length-1?'Replay':'Play');
+ graph();
+}
+function pause(){clearInterval(timer);timer=null;}
+function seek(i){pause();index=Math.min(frames().length-1,Math.max(0,i));render();}
+for(const [name,item] of Object.entries(data.cases)){
+ const button=document.createElement('button');button.textContent=item.title;button.dataset.name=name;
+ button.onclick=()=>{current=name;metric=name==='flow'?'flow':'temp';seek(0);};
+ $('cases').append(button);
+ const events=item.frames.flatMap(r=>r.changes);
+ const line=$('results').insertRow();
+ for(const v of [item.title,events.filter(e=>e.payload.kind==='opened').length,events.filter(e=>e.payload.kind==='cleared').length,item.messages-events.length,item.health.toUpperCase()]){
+  line.insertCell().textContent=v;
+ }
+}
+$('prev').onclick=()=>seek(index-1);$('next').onclick=()=>seek(index+1);$('reset').onclick=()=>seek(0);
+$('position').oninput=e=>seek(Number(e.target.value)-1);
+for(const id of ['temp','flow'])$(id).onclick=()=>{metric=id;render();};
+$('play').onclick=()=>{
+ if(timer){pause();render();return;}
+ if(index===frames().length-1)index=0;
+ timer=setInterval(()=>{index++;if(index===frames().length-1)pause();render();},1350);
+ render();
+};
+$('download').onclick=()=>{
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ link.download='SALT-pump-readings.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+};
+say('heatLimit','Alert at '+data.temperature+' °C or above');say('flowLimit','Alert below '+data.flow+' L/min');
+say('note','SALT '+data.version+' · Recorded simulation · Fictional thresholds for demonstration only. This page has no connection to a real pump.');
+window.addEventListener('resize',graph);render();
+</script>
+</html>

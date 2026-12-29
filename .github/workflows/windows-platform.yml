@@ -1,7 +1,7 @@
 name: SALT platform reliability on Windows
 on:
   push:
-    branches: [feature/salt-platform, main]
+    branches: [feature/salt-platform, feature/pump-monitor, main]
   pull_request:
     branches: [main]
 permissions:
@@ -44,6 +44,9 @@ jobs:
       - name: Cross-language handoff and offline report
         if: matrix.python == '3.12'
         run: python -B tools/check_handoff.py
+      - name: Offline pump demo and browser controls
+        if: matrix.python == '3.12'
+        run: python -B tools/check_pump.py --browser
       - name: Regression tests
         shell: python
         run: |
@@ -55,7 +58,7 @@ jobs:
           for test, trace in result.errors + result.failures:
               detail = trace[-2400:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
               print(f"::error title={test.id()}::{detail}")
-          sys.exit(int(not result.wasSuccessful() or result.testsRun < 370 or bool(result.skipped)))
+          sys.exit(int(not result.wasSuccessful() or result.testsRun < 377 or bool(result.skipped)))
       - name: Run and resume installed Flow pipeline
         shell: python
         run: |
