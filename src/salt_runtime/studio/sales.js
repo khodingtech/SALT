@@ -137,7 +137,8 @@ el("file").onchange=()=>load(false);
 el("style").onchange=()=>load(false);
 el("sample").onclick=()=>load(true);
 el("clear").onclick=()=>{el("file").value="";reset();el("file").focus();};
-el("mapping").oninput=resetResult;
+for(const key of [...keys,"question"])el(key).oninput=resetResult;
+for(const key of keys)el(key).onchange=resetResult;
 for(const question of questions){
   const button=node("button",question);
   button.type="button";
