@@ -80,7 +80,7 @@ class Probe(TestHandler):
         super().do_GET()
 
     def send(self, code, body, mime="application/json"):
-        if self.path == "/home" and code == 200:
+        if self.path == "/home" and code == 200 and mime == "text/html":
             body = body.replace(b"</body>", b'<script defer src="/browser-test.js"></script></body>')
         super().send(code, body, mime)
 
