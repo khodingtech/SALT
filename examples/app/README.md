@@ -57,6 +57,22 @@ and uses connectProject with a restricted list of methods in salt.json.
 Use that approach to expose only selected methods to a product. Keep paths,
 interpreter options and project configuration under trusted host control.
 
+## PowerShell with the installed branch package
+
+The PowerShell module needs a Python environment with this branch's wheel
+installed. The portable kit uses the Python and Node examples directly.
+From the repository root with that environment active, use plain UTF-8
+text so that file metadata stays out of the request.
+
+```powershell
+Import-Module ./integrations/powershell/Salt.psm1
+$path = (Resolve-Path -LiteralPath "./examples/app/orders.csv").ProviderPath
+$text = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+$request = @{ method = "sales.analyze"; params = @{ text = $text } }
+$result = Invoke-Salt -Project ./examples/app/salt.json -Product shop -Request $request
+if ($result.rejected) { $result.issues } else { $result.sales }
+```
+
 ## Custom headers and errors
 
 For a CSV headed Order,Store,Amount, supply the following mapping as
