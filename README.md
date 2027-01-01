@@ -187,3 +187,23 @@ explains how to ask the separate sales and document tools about your inputs.
 Open **Validate-Integration.cmd** on Windows. Watch a shop and an accounts
 app reconcile 11 fictional orders over five days, including a restart and
 a delayed retry. [See the example and optional Node client](examples/handoff/README.md).
+
+<!-- KHODING-CORPORATE-FOOTER:BEGIN -->
+---
+
+<p align="center">
+  <a href="https://github.com/khodingtech"><img src="docs/brand/khoding-technologies.webp" width="320" alt="Khoding Technologies official corporate logo"></a>
+</p>
+
+<p align="center">
+  <strong>Khoding Technologies</strong><br>
+  South Africa
+</p>
+
+<p align="center">
+  <strong>Contact &amp; enquiries:</strong> <a href="https://github.com/khodingtech">@khodingtech on GitHub</a><br>
+  <a href="https://github.com/khodingtech?tab=repositories">Product portfolio</a> · <a href="LICENSE">Proprietary — all rights reserved</a>
+</p>
+
+<p align="center"><sub>Corporate identity: Khoding Technologies. The project is governed by its linked license; third-party materials retain their respective terms.</sub></p>
+<!-- KHODING-CORPORATE-FOOTER:END -->
