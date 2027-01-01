@@ -201,7 +201,10 @@ a delayed retry. [See the example and optional Node client](examples/handoff/REA
 </p>
 
 <p align="center">
-  <strong>Contact &amp; enquiries:</strong> <a href="https://github.com/khodingtech">@khodingtech on GitHub</a><br>
+  <strong>Contact &amp; enquiries</strong><br>
+  <a href="mailto:khodingtechnologies@outlook.com">khodingtechnologies@outlook.com</a><br>
+  <a href="tel:+27680813261">Call +27 68 081 3261</a> · <a href="https://wa.me/27680813261">WhatsApp</a><br>
+  <a href="https://github.com/khodingtech">@khodingtech on GitHub</a><br>
   <a href="https://github.com/khodingtech?tab=repositories">Product portfolio</a> · <a href="LICENSE">Proprietary — all rights reserved</a>
 </p>
 
