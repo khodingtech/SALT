@@ -1,4 +1,33 @@
-# SALT
+<p align="center">
+  <img src="docs/brand/readme-mark.png" width="144" alt="SALT project mark">
+</p>
+
+<h1 align="center">SALT</h1>
+
+<p align="center">
+  <strong>Reliable local workflows. Durable data. Connected applications.</strong><br>
+  Khoding Technologies · South Africa
+</p>
+
+<p align="center">
+  <a href="https://github.com/khodingtech/SALT/releases/tag/v2.0.0"><img src="https://img.shields.io/badge/Version-2.0.0-2e84d3?style=flat-square" alt="Version: 2.0.0"></a>
+  <a href="docs/DEVELOPER-GUIDE.md"><img src="https://img.shields.io/badge/Python-3.10%2B-3b82f6?style=flat-square" alt="Python: 3.10+"></a>
+  <a href="docs/STORE.md"><img src="https://img.shields.io/badge/Local--first-SQLite-38b7ca?style=flat-square" alt="Local-first: SQLite"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Proprietary-555555?style=flat-square" alt="License: Proprietary"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/khodingtech/SALT/actions/workflows/windows-platform.yml"><img src="https://github.com/khodingtech/SALT/actions/workflows/windows-platform.yml/badge.svg?branch=main" alt="SALT platform reliability on Windows"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/khodingtech/SALT/releases/tag/v2.0.0"><strong>Download</strong></a> ·
+  <a href="docs/SDK.md">Python SDK</a> ·
+  <a href="docs/STUDIO.md">Studio</a> ·
+  <a href="ARCHITECTURE.md">Architecture</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="LICENSE">License</a>
+</p>
 
 **SALT** is an offline-first Python library from Khoding Technologies. It lets applications process data, connect to each other, search documents and run workflows that can resume after an interruption.
 
